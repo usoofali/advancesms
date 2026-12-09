@@ -2,7 +2,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import {
     AlertTriangle,
-    Award,
     Calendar,
     Check,
     CheckCircle2,
@@ -69,7 +68,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { index as peopleAlumniIndex } from '@/routes/people/alumni';
 import {
     destroy as destroyStudent,
     importMethod as importStudents,
@@ -642,17 +640,6 @@ const submitImportForm = () => {
                         <Download class="h-4 w-4" />
                         <span>Export CSV</span>
                     </a>
-                </Button>
-
-                <Button
-                    variant="outline"
-                    class="h-10 gap-2 text-sm"
-                    as-child
-                >
-                    <Link :href="peopleAlumniIndex().url">
-                        <Award class="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                        <span>Alumni Directory</span>
-                    </Link>
                 </Button>
 
                 <Button
