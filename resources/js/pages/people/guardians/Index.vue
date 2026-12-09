@@ -304,12 +304,14 @@ const confirmDeleteGuardian = () => {
 
         <!-- KPI Summary Cards -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="indigo">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Total Guardians
                     </CardTitle>
-                    <Users class="h-4 w-4 text-primary" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 text-indigo-600 dark:text-indigo-400">
+                        <Users class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold tracking-tight">
@@ -321,12 +323,14 @@ const confirmDeleteGuardian = () => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="emerald">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Linked Students
                     </CardTitle>
-                    <GraduationCap class="h-4 w-4 text-emerald-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                        <GraduationCap class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
@@ -338,12 +342,14 @@ const confirmDeleteGuardian = () => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="blue">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Portal Accounts
                     </CardTitle>
-                    <ShieldCheck class="h-4 w-4 text-blue-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-blue-500/12 ring-1 ring-blue-500/20 text-blue-600 dark:text-blue-400">
+                        <ShieldCheck class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold tracking-tight text-blue-600 dark:text-blue-400">

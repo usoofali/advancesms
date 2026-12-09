@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Storage;
  * @property int $letterhead_bottom_margin
  * @property int $letterhead_left_margin
  * @property int $letterhead_right_margin
+ * @property bool $show_report_card_attendance
  * @property int $ca_count
  * @property float $default_max_ca1
  * @property float $default_max_ca2
@@ -96,6 +97,7 @@ class SchoolSetting extends Model
         'letterhead_bottom_margin',
         'letterhead_left_margin',
         'letterhead_right_margin',
+        'show_report_card_attendance',
     ];
 
     /**
@@ -123,6 +125,7 @@ class SchoolSetting extends Model
             'letterhead_bottom_margin' => 'integer',
             'letterhead_left_margin' => 'integer',
             'letterhead_right_margin' => 'integer',
+            'show_report_card_attendance' => 'boolean',
             'default_max_ca1' => 'decimal:2',
             'default_max_ca2' => 'decimal:2',
             'default_max_ca3' => 'decimal:2',

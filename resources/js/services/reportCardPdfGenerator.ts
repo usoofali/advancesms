@@ -109,6 +109,7 @@ export interface BatchReportCardData {
         letterhead_bottom_margin: number;
         letterhead_left_margin: number;
         letterhead_right_margin: number;
+        show_report_card_attendance?: boolean;
     };
     exam: {
         id: number;
@@ -143,6 +144,7 @@ export interface BatchPdfProgress {
 export interface BatchPdfOptions {
     useLetterheadImage: boolean;
     style: 'minimal' | 'comprehensive';
+    includeAttendance?: boolean;
     fontPairing?: 'academic_serif' | 'modern_sans' | 'classic_formal';
     topMargin?: number;
     bottomMargin?: number;
@@ -183,6 +185,7 @@ export async function generateClassBatchReportPdf(
     const totalStudentsInClass = data.class_total_students || data.students.length;
     const totalStudentsInSection = data.section_total_students || totalStudentsInClass;
     const totalStudents = data.students.length;
+    const includeAttendance = options.includeAttendance ?? (data.school.show_report_card_attendance ?? true);
 
     options.onProgress?.({
         stage: 'compiling',
@@ -404,141 +407,209 @@ export async function generateClassBatchReportPdf(
                 margin: [0, 0, 0, 7],
             });
 
-            // 5. Side-by-Side: Terminal Academic Standing & Attendance Profile (Summary Metrics = 9pt)
-            const academicStandingTable = {
-                table: {
-                    widths: ['*', '*'],
-                    body: [
-                        [
-                            {
-                                text: 'TERMINAL ACADEMIC STANDING',
-                                font: titleFont,
-                                fontSize: 9,
-                                bold: true,
-                                color: '#1e293b',
-                                fillColor: '#f1f5f9',
-                                colSpan: 2,
-                                margin: [0, 2, 0, 2],
-                            },
-                            {},
+            // 5. Academic Standing & Optional Attendance Profile (Summary Metrics = 9pt)
+            if (includeAttendance) {
+                const academicStandingTable = {
+                    table: {
+                        widths: ['*', '*'],
+                        body: [
+                            [
+                                {
+                                    text: 'TERMINAL ACADEMIC STANDING',
+                                    font: titleFont,
+                                    fontSize: 9,
+                                    bold: true,
+                                    color: '#1e293b',
+                                    fillColor: '#f1f5f9',
+                                    colSpan: 2,
+                                    margin: [0, 2, 0, 2],
+                                },
+                                {},
+                            ],
+                            [
+                                {
+                                    stack: [
+                                        { text: 'TOTAL SCORE', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${student.total_score} / ${student.marks.length * 100}`, fontSize: 9, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                                {
+                                    stack: [
+                                        { text: 'TERMINAL AVERAGE', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${overallAverage}%`, fontSize: 9, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                            ],
+                            [
+                                {
+                                    stack: [
+                                        { text: 'POSITION IN SECTION', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${student.section_position || student.class_position} of ${totalStudentsInSection}`, fontSize: 9, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                                {
+                                    stack: [
+                                        { text: 'POSITION IN CLASS', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${student.class_position} of ${totalStudentsInClass}`, fontSize: 9, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                            ],
+                            [
+                                {
+                                    text: `Class Avg: ${data.class_total_average}%  •  Highest: ${data.highest_class_average}%  •  Lowest: ${data.lowest_class_average}%`,
+                                    fontSize: 7.5,
+                                    color: '#475569',
+                                    colSpan: 2,
+                                    margin: [0, 2, 0, 2],
+                                },
+                                {},
+                            ],
                         ],
-                        [
-                            {
-                                stack: [
-                                    { text: 'TOTAL SCORE', fontSize: 7, color: '#64748b', bold: true },
-                                    { text: `${student.total_score} / ${student.marks.length * 100}`, fontSize: 9, bold: true, color: '#0f172a' },
-                                ],
-                            },
-                            {
-                                stack: [
-                                    { text: 'TERMINAL AVERAGE', fontSize: 7, color: '#64748b', bold: true },
-                                    { text: `${overallAverage}%`, fontSize: 9, bold: true, color: '#0f172a' },
-                                ],
-                            },
-                        ],
-                        [
-                            {
-                                stack: [
-                                    { text: 'POSITION IN SECTION', fontSize: 7, color: '#64748b', bold: true },
-                                    { text: `${student.section_position || student.class_position} of ${totalStudentsInSection}`, fontSize: 9, bold: true, color: '#0f172a' },
-                                ],
-                            },
-                            {
-                                stack: [
-                                    { text: 'POSITION IN CLASS', fontSize: 7, color: '#64748b', bold: true },
-                                    { text: `${student.class_position} of ${totalStudentsInClass}`, fontSize: 9, bold: true, color: '#0f172a' },
-                                ],
-                            },
-                        ],
-                        [
-                            {
-                                text: `Class Avg: ${data.class_total_average}%  •  Highest: ${data.highest_class_average}%  •  Lowest: ${data.lowest_class_average}%`,
-                                fontSize: 7.5,
-                                color: '#475569',
-                                colSpan: 2,
-                                margin: [0, 2, 0, 2],
-                            },
-                            {},
-                        ],
-                    ],
-                },
-                layout: {
-                    hLineColor: () => '#cbd5e1',
-                    vLineColor: () => '#e2e8f0',
-                },
-            };
+                    },
+                    layout: {
+                        hLineColor: () => '#cbd5e1',
+                        vLineColor: () => '#e2e8f0',
+                    },
+                };
 
-            const attendanceTable = {
-                table: {
-                    widths: ['*', '*'],
-                    body: [
-                        [
-                            {
-                                text: 'ATTENDANCE & PUNCTUALITY PROFILE',
-                                font: titleFont,
-                                fontSize: 9,
-                                bold: true,
-                                color: '#1e293b',
-                                fillColor: '#f1f5f9',
-                                colSpan: 2,
-                                margin: [0, 2, 0, 2],
-                            },
-                            {},
+                const attendanceTable = {
+                    table: {
+                        widths: ['*', '*'],
+                        body: [
+                            [
+                                {
+                                    text: 'ATTENDANCE & PUNCTUALITY PROFILE',
+                                    font: titleFont,
+                                    fontSize: 9,
+                                    bold: true,
+                                    color: '#1e293b',
+                                    fillColor: '#f1f5f9',
+                                    colSpan: 2,
+                                    margin: [0, 2, 0, 2],
+                                },
+                                {},
+                            ],
+                            [
+                                {
+                                    stack: [
+                                        { text: 'RECORDED SCHOOL DAYS', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${student.attendance.total_days} Days`, fontSize: 9, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                                {
+                                    stack: [
+                                        { text: 'ATTENDANCE RATE', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${student.attendance.rate}%`, fontSize: 9, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                            ],
+                            [
+                                {
+                                    stack: [
+                                        { text: 'DAYS PRESENT / LATE', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${student.attendance.days_present} Present, ${student.attendance.days_late} Late`, fontSize: 8.5, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                                {
+                                    stack: [
+                                        { text: 'DAYS ABSENT / EXCUSED', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${student.attendance.days_absent} Absent, ${student.attendance.days_excused || 0} Excused`, fontSize: 8.5, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                            ],
+                            [
+                                {
+                                    text: 'Minimum Term Attendance Threshold: 85% Required',
+                                    fontSize: 7.5,
+                                    color: '#475569',
+                                    colSpan: 2,
+                                    margin: [0, 2, 0, 2],
+                                },
+                                {},
+                            ],
                         ],
-                        [
-                            {
-                                stack: [
-                                    { text: 'RECORDED SCHOOL DAYS', fontSize: 7, color: '#64748b', bold: true },
-                                    { text: `${student.attendance.total_days} Days`, fontSize: 9, bold: true, color: '#0f172a' },
-                                ],
-                            },
-                            {
-                                stack: [
-                                    { text: 'ATTENDANCE RATE', fontSize: 7, color: '#64748b', bold: true },
-                                    { text: `${student.attendance.rate}%`, fontSize: 9, bold: true, color: '#0f172a' },
-                                ],
-                            },
-                        ],
-                        [
-                            {
-                                stack: [
-                                    { text: 'DAYS PRESENT / LATE', fontSize: 7, color: '#64748b', bold: true },
-                                    { text: `${student.attendance.days_present} Present, ${student.attendance.days_late} Late`, fontSize: 8.5, bold: true, color: '#0f172a' },
-                                ],
-                            },
-                            {
-                                stack: [
-                                    { text: 'DAYS ABSENT / EXCUSED', fontSize: 7, color: '#64748b', bold: true },
-                                    { text: `${student.attendance.days_absent} Absent, ${student.attendance.days_excused || 0} Excused`, fontSize: 8.5, bold: true, color: '#0f172a' },
-                                ],
-                            },
-                        ],
-                        [
-                            {
-                                text: 'Minimum Term Attendance Threshold: 85% Required',
-                                fontSize: 7.5,
-                                color: '#475569',
-                                colSpan: 2,
-                                margin: [0, 2, 0, 2],
-                            },
-                            {},
-                        ],
-                    ],
-                },
-                layout: {
-                    hLineColor: () => '#cbd5e1',
-                    vLineColor: () => '#e2e8f0',
-                },
-            };
+                    },
+                    layout: {
+                        hLineColor: () => '#cbd5e1',
+                        vLineColor: () => '#e2e8f0',
+                    },
+                };
 
-            pdfContent.push({
-                columns: [
-                    { width: '*', ...academicStandingTable },
-                    { width: 8, text: '' },
-                    { width: '*', ...attendanceTable },
-                ],
-                margin: [0, 0, 0, 6],
-            });
+                pdfContent.push({
+                    columns: [
+                        { width: '*', ...academicStandingTable },
+                        { width: 8, text: '' },
+                        { width: '*', ...attendanceTable },
+                    ],
+                    margin: [0, 0, 0, 6],
+                });
+            } else {
+                pdfContent.push({
+                    table: {
+                        widths: ['*', '*', '*', '*'],
+                        body: [
+                            [
+                                {
+                                    text: 'TERMINAL ACADEMIC STANDING',
+                                    font: titleFont,
+                                    fontSize: 9,
+                                    bold: true,
+                                    color: '#1e293b',
+                                    fillColor: '#f1f5f9',
+                                    colSpan: 4,
+                                    margin: [0, 2, 0, 2],
+                                },
+                                {},
+                                {},
+                                {},
+                            ],
+                            [
+                                {
+                                    stack: [
+                                        { text: 'TOTAL SCORE', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${student.total_score} / ${student.marks.length * 100}`, fontSize: 9.5, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                                {
+                                    stack: [
+                                        { text: 'TERMINAL AVERAGE', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${overallAverage}%`, fontSize: 9.5, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                                {
+                                    stack: [
+                                        { text: 'POSITION IN SECTION', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${student.section_position || student.class_position} of ${totalStudentsInSection}`, fontSize: 9.5, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                                {
+                                    stack: [
+                                        { text: 'POSITION IN CLASS', fontSize: 7, color: '#64748b', bold: true },
+                                        { text: `${student.class_position} of ${totalStudentsInClass}`, fontSize: 9.5, bold: true, color: '#0f172a' },
+                                    ],
+                                },
+                            ],
+                            [
+                                {
+                                    text: `Class Avg: ${data.class_total_average}%  •  Highest: ${data.highest_class_average}%  •  Lowest: ${data.lowest_class_average}%  •  Subjects Evaluated: ${student.subjects_count}`,
+                                    fontSize: 7.5,
+                                    color: '#475569',
+                                    colSpan: 4,
+                                    margin: [0, 2, 0, 2],
+                                },
+                                {},
+                                {},
+                                {},
+                            ],
+                        ],
+                    },
+                    layout: {
+                        hLineColor: () => '#cbd5e1',
+                        vLineColor: () => '#e2e8f0',
+                    },
+                    margin: [0, 0, 0, 6],
+                });
+            }
 
             // 6. Grading Scale Reference Benchmark Strip
             if (data.grades && data.grades.length > 0) {

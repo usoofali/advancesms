@@ -169,7 +169,7 @@ const selectWard = (wardId: number) => {
 
             <!-- Student Summary Cards -->
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Card class="border shadow-xs">
+                <Card accent="emerald" class="py-0 gap-0">
                     <CardContent class="p-4 flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-muted-foreground">Terminal Average</p>
@@ -177,13 +177,13 @@ const selectWard = (wardId: number) => {
                                 {{ terminal_average || 0 }}%
                             </p>
                         </div>
-                        <div class="rounded-full bg-primary/10 p-2 text-primary">
+                        <div class="rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 p-2.5 text-emerald-600 dark:text-emerald-400">
                             <TrendingUp class="h-4 w-4" />
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card class="border shadow-xs">
+                <Card accent="amber" class="py-0 gap-0">
                     <CardContent class="p-4 flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-muted-foreground">Total Score</p>
@@ -191,27 +191,27 @@ const selectWard = (wardId: number) => {
                                 {{ total_score || 0 }}
                             </p>
                         </div>
-                        <div class="rounded-full bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400">
+                        <div class="rounded-lg bg-amber-500/12 ring-1 ring-amber-500/20 p-2.5 text-amber-600 dark:text-amber-400">
                             <Award class="h-4 w-4" />
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card class="border shadow-xs">
+                <Card accent="blue" class="py-0 gap-0">
                     <CardContent class="p-4 flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-muted-foreground">Attendance Rate</p>
-                            <p class="text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 font-mono">
+                            <p class="text-xl font-bold tracking-tight text-blue-600 dark:text-blue-400 font-mono">
                                 {{ attendance?.attendance_rate || 0 }}%
                             </p>
                         </div>
-                        <div class="rounded-full bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-400">
+                        <div class="rounded-lg bg-blue-500/12 ring-1 ring-blue-500/20 p-2.5 text-blue-600 dark:text-blue-400">
                             <CalendarCheck class="h-4 w-4" />
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card class="border shadow-xs">
+                <Card accent="indigo" class="py-0 gap-0">
                     <CardContent class="p-4 flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-muted-foreground">Subjects Evaluated</p>
@@ -219,7 +219,7 @@ const selectWard = (wardId: number) => {
                                 {{ marks?.length || 0 }}
                             </p>
                         </div>
-                        <div class="rounded-full bg-muted p-2 text-muted-foreground">
+                        <div class="rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 p-2.5 text-indigo-600 dark:text-indigo-400">
                             <BookOpen class="h-4 w-4" />
                         </div>
                     </CardContent>
@@ -227,8 +227,8 @@ const selectWard = (wardId: number) => {
             </div>
 
             <!-- Subject Assessment Breakdown -->
-            <Card class="border shadow-sm">
-                <CardHeader class="p-4 sm:p-6 pb-2 border-b flex flex-row items-center justify-between">
+            <Card class="overflow-hidden py-0 gap-0">
+                <CardHeader class="p-4 sm:p-6 pb-3 border-b bg-muted/30 flex flex-row items-center justify-between">
                     <div>
                         <CardTitle class="text-base sm:text-lg flex items-center gap-2">
                             <span>Results</span>
@@ -346,7 +346,7 @@ const selectWard = (wardId: number) => {
 
                 <!-- Ward Performance Stats -->
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <Card class="border shadow-xs">
+                    <Card accent="emerald" class="py-0 gap-0">
                         <CardContent class="p-4">
                             <p class="text-xs font-medium text-muted-foreground">Terminal Average</p>
                             <p class="text-xl font-bold font-mono" :class="active_ward.terminal_average >= 50 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
@@ -355,21 +355,21 @@ const selectWard = (wardId: number) => {
                         </CardContent>
                     </Card>
 
-                    <Card class="border shadow-xs">
+                    <Card accent="amber" class="py-0 gap-0">
                         <CardContent class="p-4">
                             <p class="text-xs font-medium text-muted-foreground">Total Aggregate</p>
                             <p class="text-xl font-bold text-foreground font-mono">{{ active_ward.total_score }}</p>
                         </CardContent>
                     </Card>
 
-                    <Card class="border shadow-xs">
+                    <Card accent="blue" class="py-0 gap-0">
                         <CardContent class="p-4">
                             <p class="text-xs font-medium text-muted-foreground">Attendance Rate</p>
-                            <p class="text-xl font-bold font-mono text-emerald-600">{{ active_ward.attendance.attendance_rate }}%</p>
+                            <p class="text-xl font-bold font-mono text-blue-600 dark:text-blue-400">{{ active_ward.attendance.attendance_rate }}%</p>
                         </CardContent>
                     </Card>
 
-                    <Card class="border shadow-xs">
+                    <Card accent="indigo" class="py-0 gap-0">
                         <CardContent class="p-4">
                             <p class="text-xs font-medium text-muted-foreground">Subjects Evaluated</p>
                             <p class="text-xl font-bold text-foreground">{{ active_ward.marks.length }}</p>
@@ -378,8 +378,8 @@ const selectWard = (wardId: number) => {
                 </div>
 
                 <!-- Ward Marks Table -->
-                <Card class="border shadow-sm">
-                    <CardHeader class="p-4 sm:p-6 pb-2 border-b">
+                <Card class="overflow-hidden py-0 gap-0">
+                    <CardHeader class="p-4 sm:p-6 pb-3 border-b bg-muted/30">
                         <CardTitle class="text-base sm:text-lg">Terminal Examination Results</CardTitle>
                     </CardHeader>
                     <CardContent class="p-0">
@@ -446,49 +446,49 @@ const selectWard = (wardId: number) => {
 
             <!-- Key Metric Cards -->
             <div v-if="stats" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Card class="border shadow-xs">
+                <Card accent="indigo" class="py-0 gap-0">
                     <CardContent class="p-4 flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-muted-foreground">Enrolled Students</p>
                             <p class="text-2xl font-bold tracking-tight text-foreground">{{ stats.total_students }}</p>
                         </div>
-                        <div class="rounded-full bg-primary/10 p-2.5 text-primary">
+                        <div class="rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 p-2.5 text-indigo-600 dark:text-indigo-400">
                             <Users class="h-5 w-5" />
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card class="border shadow-xs">
+                <Card accent="emerald" class="py-0 gap-0">
                     <CardContent class="p-4 flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-muted-foreground">Academic Staff</p>
-                            <p class="text-2xl font-bold tracking-tight text-foreground">{{ stats.total_teachers }}</p>
+                            <p class="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">{{ stats.total_teachers }}</p>
                         </div>
-                        <div class="rounded-full bg-emerald-500/10 p-2.5 text-emerald-600 dark:text-emerald-400">
+                        <div class="rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 p-2.5 text-emerald-600 dark:text-emerald-400">
                             <UserCheck class="h-5 w-5" />
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card class="border shadow-xs">
+                <Card accent="amber" class="py-0 gap-0">
                     <CardContent class="p-4 flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-muted-foreground">Classes</p>
-                            <p class="text-2xl font-bold tracking-tight text-foreground">{{ stats.total_classes }}</p>
+                            <p class="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400">{{ stats.total_classes }}</p>
                         </div>
-                        <div class="rounded-full bg-amber-500/10 p-2.5 text-amber-600 dark:text-amber-400">
+                        <div class="rounded-lg bg-amber-500/12 ring-1 ring-amber-500/20 p-2.5 text-amber-600 dark:text-amber-400">
                             <GraduationCap class="h-5 w-5" />
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card class="border shadow-xs">
+                <Card accent="sky" class="py-0 gap-0">
                     <CardContent class="p-4 flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-muted-foreground">Sections</p>
-                            <p class="text-2xl font-bold tracking-tight text-foreground">{{ stats.total_sections }}</p>
+                            <p class="text-2xl font-bold tracking-tight text-sky-600 dark:text-sky-400">{{ stats.total_sections }}</p>
                         </div>
-                        <div class="rounded-full bg-sky-500/10 p-2.5 text-sky-600 dark:text-sky-400">
+                        <div class="rounded-lg bg-sky-500/12 ring-1 ring-sky-500/20 p-2.5 text-sky-600 dark:text-sky-400">
                             <BookOpen class="h-5 w-5" />
                         </div>
                     </CardContent>
@@ -499,13 +499,13 @@ const selectWard = (wardId: number) => {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <Link
                     :href="academicMarks()"
-                    class="group block p-4 rounded-xl border bg-card hover:border-primary/50 hover:shadow-md transition-all"
+                    class="group block p-4 rounded-xl border border-blue-500/25 border-t-2 border-t-blue-500 bg-gradient-to-br from-card via-card to-blue-500/[0.08] dark:to-blue-500/[0.14] hover:border-blue-500/45 hover:shadow-md transition-all"
                 >
-                    <div class="flex items-center justify-between mb-2">
-                        <div class="rounded-lg bg-primary/10 p-2 text-primary group-hover:scale-105 transition-transform">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <div class="rounded-lg bg-blue-500/12 ring-1 ring-blue-500/20 p-2 text-blue-600 dark:text-blue-400 group-hover:scale-105 transition-transform">
                             <PenTool class="h-5 w-5" />
                         </div>
-                        <ArrowRight class="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                        <ArrowRight class="h-4 w-4 text-muted-foreground group-hover:text-blue-600 transition-colors" />
                     </div>
                     <h3 class="font-semibold text-sm text-foreground">Assessment Mark Entry</h3>
                     <p class="text-xs text-muted-foreground mt-1">Excel-style spreadsheet mark entry grid for teachers.</p>
@@ -513,10 +513,10 @@ const selectWard = (wardId: number) => {
 
                 <Link
                     :href="academicAttendance()"
-                    class="group block p-4 rounded-xl border bg-card hover:border-primary/50 hover:shadow-md transition-all"
+                    class="group block p-4 rounded-xl border border-emerald-500/25 border-t-2 border-t-emerald-500 bg-gradient-to-br from-card via-card to-emerald-500/[0.08] dark:to-emerald-500/[0.14] hover:border-emerald-500/45 hover:shadow-md transition-all"
                 >
-                    <div class="flex items-center justify-between mb-2">
-                        <div class="rounded-lg bg-emerald-500/10 p-2 text-emerald-600 group-hover:scale-105 transition-transform">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <div class="rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 p-2 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
                             <CalendarCheck class="h-5 w-5" />
                         </div>
                         <ArrowRight class="h-4 w-4 text-muted-foreground group-hover:text-emerald-600 transition-colors" />
@@ -527,10 +527,10 @@ const selectWard = (wardId: number) => {
 
                 <Link
                     :href="academicBroadsheet()"
-                    class="group block p-4 rounded-xl border bg-card hover:border-primary/50 hover:shadow-md transition-all"
+                    class="group block p-4 rounded-xl border border-amber-500/25 border-t-2 border-t-amber-500 bg-gradient-to-br from-card via-card to-amber-500/[0.09] dark:to-amber-500/[0.14] hover:border-amber-500/45 hover:shadow-md transition-all"
                 >
-                    <div class="flex items-center justify-between mb-2">
-                        <div class="rounded-lg bg-amber-500/10 p-2 text-amber-600 group-hover:scale-105 transition-transform">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <div class="rounded-lg bg-amber-500/12 ring-1 ring-amber-500/20 p-2 text-amber-600 dark:text-amber-400 group-hover:scale-105 transition-transform">
                             <FileSpreadsheet class="h-5 w-5" />
                         </div>
                         <ArrowRight class="h-4 w-4 text-muted-foreground group-hover:text-amber-600 transition-colors" />
@@ -541,10 +541,10 @@ const selectWard = (wardId: number) => {
 
                 <Link
                     :href="academicReportCards()"
-                    class="group block p-4 rounded-xl border bg-card hover:border-primary/50 hover:shadow-md transition-all"
+                    class="group block p-4 rounded-xl border border-purple-500/25 border-t-2 border-t-purple-500 bg-gradient-to-br from-card via-card to-purple-500/[0.08] dark:to-purple-500/[0.14] hover:border-purple-500/45 hover:shadow-md transition-all"
                 >
-                    <div class="flex items-center justify-between mb-2">
-                        <div class="rounded-lg bg-purple-500/10 p-2 text-purple-600 group-hover:scale-105 transition-transform">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <div class="rounded-lg bg-purple-500/12 ring-1 ring-purple-500/20 p-2 text-purple-600 dark:text-purple-400 group-hover:scale-105 transition-transform">
                             <FileText class="h-5 w-5" />
                         </div>
                         <ArrowRight class="h-4 w-4 text-muted-foreground group-hover:text-purple-600 transition-colors" />
@@ -557,27 +557,29 @@ const selectWard = (wardId: number) => {
             <!-- Recent Activity & Attendance Snapshot -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Today's Attendance Snapshot -->
-                <Card v-if="stats" class="border shadow-sm">
-                    <CardHeader class="p-4 sm:p-6 pb-2 border-b">
+                <Card v-if="stats" accent="blue" class="py-0 gap-0">
+                    <CardHeader class="p-4 sm:p-5 pb-3 border-b bg-blue-500/[0.04]">
                         <CardTitle class="text-sm sm:text-base flex items-center justify-between">
                             <span>Today's Attendance</span>
-                            <Calendar class="h-4 w-4 text-muted-foreground" />
+                            <div class="rounded-md bg-blue-500/12 p-1.5 text-blue-600 dark:text-blue-400">
+                                <Calendar class="h-4 w-4" />
+                            </div>
                         </CardTitle>
                     </CardHeader>
-                    <CardContent class="p-4 sm:p-6 space-y-3">
+                    <CardContent class="p-4 sm:p-5 space-y-3">
                         <div class="flex items-center justify-between text-xs">
                             <span class="text-muted-foreground">Present</span>
-                            <span class="font-bold text-emerald-600 font-mono">{{ stats.present_today }}</span>
+                            <span class="font-bold text-emerald-600 dark:text-emerald-400 font-mono">{{ stats.present_today }}</span>
                         </div>
                         <div class="flex items-center justify-between text-xs">
                             <span class="text-muted-foreground">Late</span>
-                            <span class="font-bold text-amber-600 font-mono">{{ stats.late_today }}</span>
+                            <span class="font-bold text-amber-600 dark:text-amber-400 font-mono">{{ stats.late_today }}</span>
                         </div>
                         <div class="flex items-center justify-between text-xs">
                             <span class="text-muted-foreground">Absent</span>
-                            <span class="font-bold text-rose-600 font-mono">{{ stats.absent_today }}</span>
+                            <span class="font-bold text-rose-600 dark:text-rose-400 font-mono">{{ stats.absent_today }}</span>
                         </div>
-                        <div class="border-t pt-2 flex items-center justify-between text-xs font-semibold">
+                        <div class="border-t pt-2.5 flex items-center justify-between text-xs font-semibold">
                             <span>Total Recorded Today</span>
                             <span class="font-mono text-foreground">{{ stats.total_today_recorded }}</span>
                         </div>
@@ -585,11 +587,13 @@ const selectWard = (wardId: number) => {
                 </Card>
 
                 <!-- Recent Enrollments Table -->
-                <Card class="border shadow-sm lg:col-span-2">
-                    <CardHeader class="p-4 sm:p-6 pb-2 border-b">
+                <Card class="lg:col-span-2 overflow-hidden py-0 gap-0">
+                    <CardHeader class="p-4 sm:p-5 pb-3 border-b bg-muted/30">
                         <CardTitle class="text-sm sm:text-base flex items-center justify-between">
                             <span>Recent Student Enrollments</span>
-                            <Users class="h-4 w-4 text-muted-foreground" />
+                            <div class="rounded-md bg-indigo-500/12 p-1.5 text-indigo-600 dark:text-indigo-400">
+                                <Users class="h-4 w-4" />
+                            </div>
                         </CardTitle>
                     </CardHeader>
                     <CardContent class="p-0">

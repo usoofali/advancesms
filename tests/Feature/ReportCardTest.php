@@ -11,6 +11,7 @@ use App\Models\DailyAttendance;
 use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\SchoolClass;
+use App\Models\SchoolSetting;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentMark;
@@ -217,5 +218,154 @@ class ReportCardTest extends TestCase
             ->where('remarks.principal', 'Candidate was absent from the terminal examination.')
             ->where('remarks.teacher', 'Candidate was absent from continuous assessments and examinations.')
         );
+    }
+
+    public function test_report_card_respects_school_setting_for_attendance_visibility(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+        $session = AcademicSession::where('is_current', true)->firstOrFail();
+        $class = SchoolClass::firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+
+        $studentUser = User::factory()->create(['role' => UserRole::STUDENT]);
+        $student = Student::create([
+            'user_id' => $studentUser->id,
+            'admission_number' => 'ATT-SET-001',
+            'admission_date' => '2026-09-01',
+        ]);
+
+        $enrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'academic_session_id' => $session->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'status' => EnrollmentStatus::ACTIVE,
+        ]);
+
+        // Enabled by default
+        $this->actingAs($admin)
+            ->get(route('academic.report-cards.show', $enrollment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('school.show_report_card_attendance', true)
+            );
+
+        // Toggle off via school settings endpoint
+        $settings = SchoolSetting::current();
+        $this->actingAs($admin)
+            ->post(route('school-settings.update'), [
+                'school_name' => $settings->school_name,
+                'school_code' => $settings->school_code,
+                'currency_symbol' => $settings->currency_symbol,
+                'currency_code' => $settings->currency_code,
+                'show_report_card_attendance' => false,
+            ])
+            ->assertRedirect();
+
+        $this->assertFalse(SchoolSetting::current()->show_report_card_attendance);
+
+        $this->actingAs($admin)
+            ->get(route('academic.report-cards.show', $enrollment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('school.show_report_card_attendance', false)
+            );
+    }
+
+    public function test_class_highest_and_lowest_averages_are_rounded_to_two_decimal_places(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+        $session = AcademicSession::where('is_current', true)->firstOrFail();
+        $term = AcademicTerm::where('academic_session_id', $session->id)->where('is_current', true)->firstOrFail();
+        $class = SchoolClass::firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+
+        $subjects = Subject::take(3)->get();
+        if ($subjects->count() < 3) {
+            for ($i = $subjects->count(); $i < 3; $i++) {
+                $subjects->push(Subject::create([
+                    'name' => "Round Test Subject {$i}",
+                    'code' => "RTS{$i}",
+                ]));
+            }
+        }
+
+        $exam = Exam::firstOrCreate(
+            ['academic_session_id' => $session->id, 'academic_term_id' => $term->id],
+            ['name' => 'Round Test Exam', 'is_published' => true]
+        );
+
+        $highUser = User::factory()->create(['role' => UserRole::STUDENT]);
+        $highStudent = Student::create([
+            'user_id' => $highUser->id,
+            'admission_number' => 'RND-HIGH-01',
+            'admission_date' => '2026-09-01',
+        ]);
+        $highEnrollment = Enrollment::create([
+            'student_id' => $highStudent->id,
+            'academic_session_id' => $session->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'status' => EnrollmentStatus::ACTIVE,
+        ]);
+
+        $lowUser = User::factory()->create(['role' => UserRole::STUDENT]);
+        $lowStudent = Student::create([
+            'user_id' => $lowUser->id,
+            'admission_number' => 'RND-LOW-01',
+            'admission_date' => '2026-09-01',
+        ]);
+        $lowEnrollment = Enrollment::create([
+            'student_id' => $lowStudent->id,
+            'academic_session_id' => $session->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'status' => EnrollmentStatus::ACTIVE,
+        ]);
+
+        // 232 / 3 = 77.333333... -> 77.33
+        foreach ([50, 47, 45] as $idx => $examScore) {
+            StudentMark::create([
+                'enrollment_id' => $highEnrollment->id,
+                'subject_id' => $subjects[$idx]->id,
+                'exam_id' => $exam->id,
+                'ca1' => 10,
+                'ca2' => 10,
+                'ca3' => 10,
+                'exam_score' => $examScore,
+            ]);
+        }
+
+        // 152 / 3 = 50.666666... -> 50.67
+        foreach ([30, 30, 32] as $idx => $examScore) {
+            StudentMark::create([
+                'enrollment_id' => $lowEnrollment->id,
+                'subject_id' => $subjects[$idx]->id,
+                'exam_id' => $exam->id,
+                'ca1' => 10,
+                'ca2' => 10,
+                'ca3' => 0,
+                'exam_score' => $examScore,
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('academic.report-cards.show', $highEnrollment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('summary.highest_class_average', 77.33)
+                ->where('summary.lowest_class_average', 50.67)
+            );
+
+        $batchResponse = $this->actingAs($admin)->getJson(route('academic.report-cards.batch-data', [
+            'session_id' => $session->id,
+            'term_id' => $term->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+        ]));
+
+        $batchResponse->assertOk();
+        $this->assertSame(77.33, $batchResponse->json('highest_class_average'));
+        $this->assertSame(50.67, $batchResponse->json('lowest_class_average'));
     }
 }

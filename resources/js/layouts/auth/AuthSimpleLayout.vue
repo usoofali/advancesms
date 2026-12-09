@@ -17,7 +17,7 @@ const schoolName = computed(() => school.value?.school_name || page.props.name |
 
 <template>
     <div
-        class="flex min-h-svh flex-col items-center justify-center gap-6 bg-slate-50 dark:bg-slate-950 p-6 md:p-10"
+        class="flex min-h-svh flex-col items-center justify-center gap-6 auth-ambient-bg p-6 md:p-10"
     >
         <div class="w-full max-w-sm">
             <div class="flex flex-col gap-6">

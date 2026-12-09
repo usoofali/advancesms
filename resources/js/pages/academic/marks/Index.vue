@@ -501,12 +501,14 @@ const isGradeGuideOpen = ref(false);
 
         <!-- KPI Metrics & Score Limits Banner -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="indigo">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Class Roster Size
                     </CardTitle>
-                    <Users class="h-4 w-4 text-primary" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 text-indigo-600 dark:text-indigo-400">
+                        <Users class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold tracking-tight">
@@ -518,12 +520,14 @@ const isGradeGuideOpen = ref(false);
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="blue">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Class Average
                     </CardTitle>
-                    <Calculator class="h-4 w-4 text-blue-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-blue-500/12 ring-1 ring-blue-500/20 text-blue-600 dark:text-blue-400">
+                        <Calculator class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold tracking-tight text-blue-600 dark:text-blue-400">
@@ -535,12 +539,14 @@ const isGradeGuideOpen = ref(false);
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="emerald">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Passing Rate (≥40%)
                     </CardTitle>
-                    <Award class="h-4 w-4 text-emerald-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                        <Award class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
@@ -552,12 +558,14 @@ const isGradeGuideOpen = ref(false);
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="purple">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Score Structure
                     </CardTitle>
-                    <Info class="h-4 w-4 text-purple-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-purple-500/12 ring-1 ring-purple-500/20 text-purple-600 dark:text-purple-400">
+                        <Info class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-sm font-semibold tracking-tight">

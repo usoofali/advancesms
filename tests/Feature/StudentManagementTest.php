@@ -15,8 +15,10 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\SpreadsheetService;
 use Database\Seeders\StandardAcademicSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -496,5 +498,186 @@ class StudentManagementTest extends TestCase
         $response = $this->actingAs($studentUser)->patch(route('people.students.toggle-status', $targetStudent));
         $response->assertForbidden();
         $this->assertTrue($targetUser->fresh()->is_active);
+    }
+
+    public function test_admin_can_download_minimal_csv_and_xlsx_import_templates(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+
+        $csvResponse = $this->actingAs($admin)->get(route('people.students.import-template', ['format' => 'csv']));
+        $csvResponse->assertOk();
+        $csvContent = $csvResponse->streamedContent();
+        $this->assertStringContainsString('first_name,last_name,gender', $csvContent);
+
+        $xlsxResponse = $this->actingAs($admin)->get(route('people.students.import-template', ['format' => 'xlsx']));
+        $xlsxResponse->assertOk();
+        $xlsxBinary = $xlsxResponse->getContent();
+        $this->assertIsString($xlsxBinary);
+        $this->assertStringStartsWith('PK', $xlsxBinary);
+    }
+
+    public function test_admin_can_import_students_from_csv_into_selected_class_and_section(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+        $session = AcademicSession::where('is_current', true)->firstOrFail();
+        $class = SchoolClass::firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+
+        $csv = "first_name,last_name,gender\nMARYAM,ALIYU,female\nIBRAHIM,MUSA,M\n";
+        $file = UploadedFile::fake()->createWithContent('students.csv', $csv);
+
+        $response = $this->actingAs($admin)->post(route('people.students.import'), [
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'admission_date' => '2026-09-10',
+            'file' => $file,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $maryamUser = User::where('name', 'MARYAM ALIYU')->first();
+        $ibrahimUser = User::where('name', 'IBRAHIM MUSA')->first();
+
+        $this->assertNotNull($maryamUser);
+        $this->assertSame(Gender::FEMALE, $maryamUser->gender);
+        $this->assertTrue($maryamUser->hasRole(UserRole::STUDENT->value));
+
+        $this->assertNotNull($ibrahimUser);
+        $this->assertSame(Gender::MALE, $ibrahimUser->gender);
+
+        $maryamStudent = Student::where('user_id', $maryamUser->id)->firstOrFail();
+        $ibrahimStudent = Student::where('user_id', $ibrahimUser->id)->firstOrFail();
+        $this->assertNotSame($maryamStudent->admission_number, $ibrahimStudent->admission_number);
+
+        $this->assertDatabaseHas('enrollments', [
+            'student_id' => $maryamStudent->id,
+            'academic_session_id' => $session->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'status' => EnrollmentStatus::ACTIVE->value,
+        ]);
+
+        $this->assertDatabaseHas('enrollments', [
+            'student_id' => $ibrahimStudent->id,
+            'academic_session_id' => $session->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'status' => EnrollmentStatus::ACTIVE->value,
+        ]);
+    }
+
+    public function test_admin_can_import_students_from_xlsx_into_selected_class_and_section(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+        $session = AcademicSession::where('is_current', true)->firstOrFail();
+        $class = SchoolClass::firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+
+        $spreadsheet = new SpreadsheetService;
+        $xlsxBinary = $spreadsheet->buildXlsx([
+            ['First Name', 'Last Name', 'Gender'],
+            ['ZAINAB', 'BELLO', 'female'],
+            ['USMAN', 'GARBA', 'male'],
+        ], 'Students');
+
+        $file = UploadedFile::fake()->createWithContent('students.xlsx', $xlsxBinary);
+
+        $response = $this->actingAs($admin)->post(route('people.students.import'), [
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'admission_date' => '2026-09-12',
+            'file' => $file,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $zainabUser = User::where('name', 'ZAINAB BELLO')->firstOrFail();
+        $usmanUser = User::where('name', 'USMAN GARBA')->firstOrFail();
+
+        $zainabStudent = Student::where('user_id', $zainabUser->id)->firstOrFail();
+        $usmanStudent = Student::where('user_id', $usmanUser->id)->firstOrFail();
+
+        $this->assertDatabaseHas('enrollments', [
+            'student_id' => $zainabStudent->id,
+            'academic_session_id' => $session->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+        ]);
+
+        $this->assertDatabaseHas('enrollments', [
+            'student_id' => $usmanStudent->id,
+            'academic_session_id' => $session->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+        ]);
+    }
+
+    public function test_import_rejects_invalid_row_data_without_partial_inserts(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+        $class = SchoolClass::firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+
+        $csv = "first_name,last_name,gender\nVALID,STUDENT,male\nBROKEN,STUDENT,unknown\n";
+        $file = UploadedFile::fake()->createWithContent('invalid.csv', $csv);
+
+        $response = $this->actingAs($admin)->post(route('people.students.import'), [
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'admission_date' => '2026-09-10',
+            'file' => $file,
+        ]);
+
+        $response->assertSessionHasErrors(['file']);
+        $this->assertDatabaseMissing('users', ['name' => 'VALID STUDENT']);
+    }
+
+    public function test_import_enforces_section_capacity(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+        $class = SchoolClass::firstOrFail();
+        $section = Section::create([
+            'class_id' => $class->id,
+            'name' => 'CAP-TEST',
+            'capacity' => 1,
+        ]);
+
+        $csv = "first_name,last_name,gender\nONE,STUDENT,male\nTWO,STUDENT,female\n";
+        $file = UploadedFile::fake()->createWithContent('capacity.csv', $csv);
+
+        $response = $this->actingAs($admin)->post(route('people.students.import'), [
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'admission_date' => '2026-09-10',
+            'file' => $file,
+        ]);
+
+        $response->assertSessionHasErrors(['section_id']);
+        $this->assertDatabaseMissing('users', ['name' => 'ONE STUDENT']);
+    }
+
+    public function test_unauthorized_user_cannot_import_students_or_download_template(): void
+    {
+        $studentUser = User::factory()->create(['role' => UserRole::STUDENT]);
+        $studentUser->assignRole(UserRole::STUDENT->value);
+
+        $class = SchoolClass::firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+        $file = UploadedFile::fake()->createWithContent('students.csv', "first_name,last_name,gender\nA,B,male\n");
+
+        $this->actingAs($studentUser)
+            ->get(route('people.students.import-template'))
+            ->assertForbidden();
+
+        $this->actingAs($studentUser)
+            ->post(route('people.students.import'), [
+                'class_id' => $class->id,
+                'section_id' => $section->id,
+                'admission_date' => '2026-09-10',
+                'file' => $file,
+            ])
+            ->assertForbidden();
     }
 }

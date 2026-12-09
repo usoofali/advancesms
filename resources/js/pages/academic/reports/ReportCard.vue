@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     Award,
@@ -17,7 +17,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { index as academicReportCardsIndex, show as academicReportCardsShow } from '@/routes/academic/report-cards';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { usePrintOrientation } from '@/composables/usePrintOrientation';
 import type { ExamMilestone, Grade } from '@/types/academic';
 
@@ -101,12 +101,29 @@ interface Props {
         principal_name: string;
         logo_url: string | null;
         stamp_url: string | null;
+        show_report_card_attendance?: boolean;
     };
     exam: ExamMilestone;
     grades: Grade[];
 }
 
 const props = defineProps<Props>();
+const page = usePage();
+
+const canCustomizeAttendance = computed(() => {
+    const permissions = (page.props.auth?.permissions as string[]) ?? [];
+    const roles = (page.props.auth?.roles as string[]) ?? [];
+
+    return (
+        permissions.includes('*') ||
+        roles.includes('superadmin') ||
+        permissions.includes('reports.report_card.generate') ||
+        permissions.includes('reports.report_card.view') ||
+        permissions.includes('school_settings.update')
+    );
+});
+
+const showAttendanceProfile = ref<boolean>(props.school.show_report_card_attendance ?? true);
 
 const { applyStyle: enforcePortrait } = usePrintOrientation('portrait', '6mm 8mm');
 
@@ -172,7 +189,19 @@ const isMarkAbsent = (mark: MarkItem): boolean => {
                 <span>Back to Report Cards Roster</span>
             </Link>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-3">
+                <label
+                    v-if="canCustomizeAttendance"
+                    class="inline-flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground shadow-2xs cursor-pointer select-none hover:bg-muted/40 transition-colors"
+                >
+                    <input
+                        v-model="showAttendanceProfile"
+                        type="checkbox"
+                        class="size-3.5 rounded border-input text-primary focus:ring-ring cursor-pointer"
+                    />
+                    <span>Include Attendance Profile</span>
+                </label>
+
                 <Button
                     size="sm"
                     class="h-8 gap-1.5 text-xs font-semibold shadow-xs"
@@ -349,8 +378,11 @@ const isMarkAbsent = (mark: MarkItem): boolean => {
                 </table>
             </div>
 
-            <!-- 5. Academic Performance & Attendance Standing (Side-by-Side) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-1.5 text-[10px] print:text-[9px]">
+            <!-- 5. Academic Performance & Optional Attendance Standing -->
+            <div
+                class="grid grid-cols-1 gap-1.5 mb-1.5 text-[10px] print:text-[9px]"
+                :class="showAttendanceProfile ? 'sm:grid-cols-2' : ''"
+            >
                 <!-- Terminal Academic Standing -->
                 <div class="border border-neutral-300 print:border-black/40 rounded p-1.5 bg-muted/10 print:bg-transparent">
                     <h3 class="font-bold uppercase tracking-wider text-muted-foreground print:text-black border-b border-neutral-300 pb-0.5 flex items-center justify-between text-[9px] leading-tight">
@@ -358,7 +390,10 @@ const isMarkAbsent = (mark: MarkItem): boolean => {
                         <Award class="h-3 w-3 text-primary print:text-black" />
                     </h3>
 
-                    <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1">
+                    <div
+                        class="grid gap-x-2 gap-y-0.5 pt-1"
+                        :class="showAttendanceProfile ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'"
+                    >
                         <div>
                             <span class="block text-[8px] text-muted-foreground print:text-neutral-600 uppercase font-semibold">Total Score</span>
                             <span class="font-black font-mono text-foreground print:text-black">{{ summary.total_score_obtained }} / {{ summary.total_max_score }}</span>
@@ -369,28 +404,35 @@ const isMarkAbsent = (mark: MarkItem): boolean => {
                                 {{ summary.terminal_average }}%
                             </span>
                         </div>
-                        <div class="border-t border-dashed border-neutral-300 pt-0.5">
+                        <div :class="showAttendanceProfile ? 'border-t border-dashed border-neutral-300 pt-0.5' : 'border-t border-dashed border-neutral-300 pt-0.5 sm:border-t-0 sm:pt-0'">
                             <span class="block text-[8px] text-muted-foreground print:text-neutral-600 uppercase font-semibold">Position in Section</span>
                             <span class="font-black text-foreground print:text-black leading-tight">
                                 {{ summary.section_position }} <span class="font-normal text-muted-foreground print:text-neutral-600 text-[8px]">of {{ summary.section_total_students }}</span>
                             </span>
                         </div>
-                        <div class="border-t border-dashed border-neutral-300 pt-0.5">
+                        <div :class="showAttendanceProfile ? 'border-t border-dashed border-neutral-300 pt-0.5' : 'border-t border-dashed border-neutral-300 pt-0.5 sm:border-t-0 sm:pt-0'">
                             <span class="block text-[8px] text-muted-foreground print:text-neutral-600 uppercase font-semibold">Position in Class</span>
                             <span class="font-black text-foreground print:text-black leading-tight">
                                 {{ summary.class_position }} <span class="font-normal text-muted-foreground print:text-neutral-600 text-[8px]">of {{ summary.class_total_students }}</span>
                             </span>
                         </div>
-                        <div class="col-span-2 border-t border-neutral-300 pt-0.5 flex items-center justify-between text-[8.5px] text-muted-foreground print:text-neutral-700">
+                        <div
+                            class="border-t border-neutral-300 pt-0.5 flex flex-wrap items-center justify-between gap-2 text-[8.5px] text-muted-foreground print:text-neutral-700"
+                            :class="showAttendanceProfile ? 'col-span-2' : 'col-span-2 sm:col-span-4'"
+                        >
                             <span>Class Avg: <b class="text-foreground print:text-black">{{ summary.class_total_average }}%</b></span>
                             <span>Highest: <b class="text-emerald-700 print:text-black">{{ summary.highest_class_average }}%</b></span>
                             <span>Lowest: <b class="text-rose-600 print:text-black">{{ summary.lowest_class_average }}%</b></span>
+                            <span v-if="!showAttendanceProfile">Subjects Evaluated: <b class="text-foreground print:text-black">{{ summary.subjects_count }}</b></span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Attendance Statistics Box -->
-                <div class="border border-neutral-300 print:border-black/40 rounded p-1.5 bg-muted/10 print:bg-transparent">
+                <!-- Attendance Statistics Box (Optional) -->
+                <div
+                    v-if="showAttendanceProfile"
+                    class="border border-neutral-300 print:border-black/40 rounded p-1.5 bg-muted/10 print:bg-transparent"
+                >
                     <h3 class="font-bold uppercase tracking-wider text-muted-foreground print:text-black border-b border-neutral-300 pb-0.5 flex items-center justify-between text-[9px] leading-tight">
                         <span>Attendance &amp; Punctuality Profile</span>
                         <Calendar class="h-3 w-3 text-primary print:text-black" />

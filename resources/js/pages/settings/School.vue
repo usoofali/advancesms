@@ -165,6 +165,7 @@ const form = useForm({
     letterhead_bottom_margin: props.settings.letterhead_bottom_margin ?? 50,
     letterhead_left_margin: props.settings.letterhead_left_margin ?? 40,
     letterhead_right_margin: props.settings.letterhead_right_margin ?? 40,
+    show_report_card_attendance: props.settings.show_report_card_attendance ?? true,
 });
 
 const logoPreview = ref<string | null>(null);
@@ -1201,6 +1202,33 @@ const deleteInquiry = (id: number) => {
                                         <InputError :message="form.errors.letterhead_right_margin" />
                                     </div>
                                 </div>
+                            </div>
+
+                            <!-- Report Card Attendance Profile Visibility Toggle -->
+                            <div class="md:col-span-2 pt-2">
+                                <label
+                                    for="show_report_card_attendance"
+                                    class="flex items-start justify-between gap-4 rounded-xl border border-border bg-muted/20 p-4 cursor-pointer hover:bg-muted/35 transition-colors"
+                                    :class="!canUpdate ? 'opacity-60 cursor-not-allowed' : ''"
+                                >
+                                    <div class="space-y-1">
+                                        <div class="font-semibold text-sm text-foreground flex items-center gap-2">
+                                            <Calendar class="size-4 text-primary" />
+                                            <span>Include Attendance &amp; Punctuality Profile on Report Cards</span>
+                                        </div>
+                                        <p class="text-xs text-muted-foreground leading-relaxed">
+                                            When disabled, the Attendance &amp; Punctuality Profile box is hidden on student, guardian, printable, and batch PDF report cards by default, allowing Terminal Academic Standing to span the full width.
+                                        </p>
+                                    </div>
+                                    <input
+                                        id="show_report_card_attendance"
+                                        v-model="form.show_report_card_attendance"
+                                        type="checkbox"
+                                        :disabled="!canUpdate"
+                                        class="mt-1 size-4 rounded border-input text-primary focus:ring-ring shrink-0 cursor-pointer"
+                                    />
+                                </label>
+                                <InputError :message="form.errors.show_report_card_attendance" />
                             </div>
                         </div>
                     </CardContent>

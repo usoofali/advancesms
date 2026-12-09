@@ -313,12 +313,14 @@ function submitDeleteRole() {
 
         <!-- Metric KPI Summary Cards -->
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="blue">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Total Roles
                     </CardTitle>
-                    <Shield class="size-4 text-primary" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-blue-500/12 ring-1 ring-blue-500/20 text-blue-600 dark:text-blue-400">
+                        <Shield class="size-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold text-foreground">
@@ -330,15 +332,17 @@ function submitDeleteRole() {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="indigo">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         System Defaults
                     </CardTitle>
-                    <Lock class="size-4 text-indigo-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 text-indigo-600 dark:text-indigo-400">
+                        <Lock class="size-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-bold text-foreground">
+                    <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
                         {{ stats.system_roles }}
                     </div>
                     <p class="text-xs text-muted-foreground">
@@ -347,15 +351,17 @@ function submitDeleteRole() {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="emerald">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Custom Roles
                     </CardTitle>
-                    <Users class="size-4 text-emerald-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                        <Users class="size-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-bold text-foreground">
+                    <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
                         {{ stats.custom_roles }}
                     </div>
                     <p class="text-xs text-muted-foreground">
@@ -364,15 +370,17 @@ function submitDeleteRole() {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="amber">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         System Capabilities
                     </CardTitle>
-                    <ShieldCheck class="size-4 text-amber-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-amber-500/12 ring-1 ring-amber-500/20 text-amber-600 dark:text-amber-400">
+                        <ShieldCheck class="size-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
-                    <div class="text-2xl font-bold text-foreground">
+                    <div class="text-2xl font-bold text-amber-600 dark:text-amber-400">
                         {{ stats.total_permissions }}
                     </div>
                     <p class="text-xs text-muted-foreground">
@@ -390,7 +398,7 @@ function submitDeleteRole() {
                     v-model="roleSearchQuery"
                     type="text"
                     placeholder="Search roles by title, key, or functional scope..."
-                    class="pl-9"
+                    class="pl-9 bg-card"
                 />
             </div>
         </div>
@@ -400,7 +408,8 @@ function submitDeleteRole() {
             <Card
                 v-for="role in filteredRoles"
                 :key="role.id"
-                class="flex flex-col justify-between border-border/70 transition-all hover:border-primary/40 hover:shadow-md"
+                :accent="role.is_system ? 'indigo' : 'emerald'"
+                class="flex flex-col justify-between"
             >
                 <CardHeader class="space-y-2">
                     <div class="flex items-start justify-between gap-2">

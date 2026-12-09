@@ -311,51 +311,51 @@ const downloadCsv = () => {
 
         <!-- Summary Statistics Strip (Hidden in print) -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 print:hidden">
-            <Card class="border shadow-xs">
+            <Card accent="indigo" class="py-0 gap-0">
                 <CardContent class="p-3.5 sm:p-4 flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-muted-foreground">Students Evaluated</p>
                         <p class="text-xl font-bold tracking-tight text-foreground">{{ classMetrics.total_students }}</p>
                     </div>
-                    <div class="rounded-full bg-primary/10 p-2 text-primary">
+                    <div class="rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 p-2 text-indigo-600 dark:text-indigo-400">
                         <Users class="h-4 w-4" />
                     </div>
                 </CardContent>
             </Card>
 
-            <Card class="border shadow-xs">
+            <Card accent="emerald" class="py-0 gap-0">
                 <CardContent class="p-3.5 sm:p-4 flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-muted-foreground">Class Average</p>
-                        <p class="text-xl font-bold tracking-tight text-foreground">{{ classMetrics.class_average }}%</p>
+                        <p class="text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">{{ classMetrics.class_average }}%</p>
                     </div>
-                    <div class="rounded-full bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-400">
+                    <div class="rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 p-2 text-emerald-600 dark:text-emerald-400">
                         <TrendingUp class="h-4 w-4" />
                     </div>
                 </CardContent>
             </Card>
 
-            <Card class="border shadow-xs">
+            <Card accent="amber" class="py-0 gap-0">
                 <CardContent class="p-3.5 sm:p-4 flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-muted-foreground">Highest Aggregate</p>
-                        <p class="text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+                        <p class="text-xl font-bold tracking-tight text-amber-600 dark:text-amber-400">
                             {{ classMetrics.highest_total }}
                         </p>
                     </div>
-                    <div class="rounded-full bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400">
+                    <div class="rounded-lg bg-amber-500/12 ring-1 ring-amber-500/20 p-2 text-amber-600 dark:text-amber-400">
                         <Award class="h-4 w-4" />
                     </div>
                 </CardContent>
             </Card>
 
-            <Card class="border shadow-xs">
+            <Card accent="slate" class="py-0 gap-0">
                 <CardContent class="p-3.5 sm:p-4 flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-muted-foreground">Lowest Aggregate</p>
                         <p class="text-xl font-bold tracking-tight text-muted-foreground">{{ classMetrics.lowest_total }}</p>
                     </div>
-                    <div class="rounded-full bg-muted p-2 text-muted-foreground">
+                    <div class="rounded-lg bg-slate-500/12 ring-1 ring-slate-500/20 p-2 text-muted-foreground">
                         <BookOpen class="h-4 w-4" />
                     </div>
                 </CardContent>

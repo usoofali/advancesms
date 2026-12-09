@@ -492,7 +492,7 @@ const inspectedDiffKeys = computed(() => {
 
         <!-- Metric KPI Cards -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="indigo" class="py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
                     <CardDescription class="text-xs font-medium">Total Events Logged</CardDescription>
                     <CardTitle class="text-2xl font-bold text-foreground">
@@ -501,13 +501,13 @@ const inspectedDiffKeys = computed(() => {
                 </CardHeader>
                 <CardContent class="p-4 pt-0">
                     <p class="text-xs text-muted-foreground flex items-center gap-1">
-                        <Database class="size-3 text-primary" />
+                        <Database class="size-3 text-indigo-500" />
                         <span>Lifetime historical entries</span>
                     </p>
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="emerald" class="py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
                     <CardDescription class="text-xs font-medium">Activities Today</CardDescription>
                     <CardTitle class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
@@ -522,7 +522,7 @@ const inspectedDiffKeys = computed(() => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="blue" class="py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
                     <CardDescription class="text-xs font-medium">Data Changes</CardDescription>
                     <CardTitle class="text-2xl font-bold text-blue-600 dark:text-blue-400">
@@ -536,9 +536,9 @@ const inspectedDiffKeys = computed(() => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="purple" class="py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
-                    <CardDescription class="text-xs font-medium">Progressions & Auth</CardDescription>
+                    <CardDescription class="text-xs font-medium">Progressions &amp; Auth</CardDescription>
                     <CardTitle class="text-2xl font-bold text-purple-600 dark:text-purple-400">
                         {{ stats.actions_promoted + stats.actions_security }}
                     </CardTitle>

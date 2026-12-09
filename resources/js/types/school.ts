@@ -38,6 +38,7 @@ export interface SchoolSetting {
     letterhead_bottom_margin?: number;
     letterhead_left_margin?: number;
     letterhead_right_margin?: number;
+    show_report_card_attendance?: boolean;
     created_at?: string;
     updated_at?: string;
 }

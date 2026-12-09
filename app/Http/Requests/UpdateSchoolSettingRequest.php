@@ -37,6 +37,9 @@ class UpdateSchoolSettingRequest extends FormRequest
             'letterhead_bottom_margin' => $this->input('letterhead_bottom_margin', $current->letterhead_bottom_margin ?? 50),
             'letterhead_left_margin' => $this->input('letterhead_left_margin', $current->letterhead_left_margin ?? 40),
             'letterhead_right_margin' => $this->input('letterhead_right_margin', $current->letterhead_right_margin ?? 40),
+            'show_report_card_attendance' => $this->has('show_report_card_attendance')
+                ? $this->boolean('show_report_card_attendance')
+                : ($current->show_report_card_attendance ?? true),
         ]);
     }
 
@@ -75,6 +78,7 @@ class UpdateSchoolSettingRequest extends FormRequest
             'letterhead_bottom_margin' => ['required', 'integer', 'min:0', 'max:500'],
             'letterhead_left_margin' => ['required', 'integer', 'min:0', 'max:500'],
             'letterhead_right_margin' => ['required', 'integer', 'min:0', 'max:500'],
+            'show_report_card_attendance' => ['boolean'],
             'about_text' => ['nullable', 'string'],
             'mission' => ['nullable', 'string'],
             'vision' => ['nullable', 'string'],

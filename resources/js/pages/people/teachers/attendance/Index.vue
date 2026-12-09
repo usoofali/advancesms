@@ -500,7 +500,7 @@ const deleteDailyRecord = () => {
         <!-- KPI Metrics Ribbon -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 print:hidden">
             <!-- Total Staff -->
-            <Card class="border shadow-xs">
+            <Card accent="blue" class="py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Total Staff</span>
@@ -514,7 +514,7 @@ const deleteDailyRecord = () => {
             </Card>
 
             <!-- Present -->
-            <Card class="border shadow-xs">
+            <Card accent="emerald" class="py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Present</span>
@@ -528,7 +528,7 @@ const deleteDailyRecord = () => {
             </Card>
 
             <!-- Late -->
-            <Card class="border shadow-xs">
+            <Card accent="amber" class="py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Late</span>
@@ -542,13 +542,13 @@ const deleteDailyRecord = () => {
             </Card>
 
             <!-- Excused -->
-            <Card class="border shadow-xs">
+            <Card accent="sky" class="py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Excused</span>
-                        <Info class="h-4 w-4 text-blue-500" />
+                        <Info class="h-4 w-4 text-sky-500" />
                     </div>
-                    <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                    <div class="text-2xl font-bold text-sky-600 dark:text-sky-400">
                         {{ liveMetrics.excused }}
                     </div>
                     <p class="text-xs text-muted-foreground mt-0.5">Official duty / leave</p>
@@ -556,7 +556,7 @@ const deleteDailyRecord = () => {
             </Card>
 
             <!-- Absent -->
-            <Card class="border shadow-xs">
+            <Card accent="rose" class="py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Absent</span>
@@ -570,7 +570,7 @@ const deleteDailyRecord = () => {
             </Card>
 
             <!-- Attendance Rate -->
-            <Card class="border shadow-xs">
+            <Card accent="indigo" class="py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Rate</span>

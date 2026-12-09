@@ -11,6 +11,7 @@ import {
     Download,
     Edit2,
     Eye,
+    FileSpreadsheet,
     GraduationCap,
     HeartHandshake,
     IdCard,
@@ -29,9 +30,11 @@ import {
     ShieldCheck,
     Sparkles,
     Trash2,
+    Upload,
     UserCheck,
     Users,
     UserX,
+    X,
     XCircle,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
@@ -69,6 +72,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { index as peopleAlumniIndex } from '@/routes/people/alumni';
 import {
     destroy as destroyStudent,
+    importMethod as importStudents,
+    importTemplate as studentImportTemplate,
     index as peopleStudentsIndex,
     show as showStudent,
     store as storeStudent,
@@ -494,6 +499,116 @@ const confirmToggleStatus = () => {
         },
     });
 };
+
+// =========================================================================
+// BULK IMPORT MODAL (CSV / EXCEL)
+// =========================================================================
+const isImportModalOpen = ref(false);
+const importFileInputRef = ref<HTMLInputElement | null>(null);
+
+const importForm = useForm({
+    class_id: '' as string | number,
+    section_id: '' as string | number,
+    admission_date: new Date().toISOString().split('T')[0],
+    file: null as File | null,
+});
+
+const importSectionOptions = computed(() => {
+    if (!importForm.class_id) return [];
+    const selectedClass = props.classes.find((c) => c.id === Number(importForm.class_id));
+    return selectedClass?.sections ?? [];
+});
+
+watch(
+    () => importForm.class_id,
+    () => {
+        const sections = importSectionOptions.value;
+        if (sections.length === 1) {
+            importForm.section_id = sections[0].id;
+            return;
+        }
+        const stillValid = sections.some((s) => s.id === Number(importForm.section_id));
+        if (!stillValid) {
+            importForm.section_id = '';
+        }
+    },
+);
+
+const csvTemplateUrl = computed(() => studentImportTemplate.url({ query: { format: 'csv' } }));
+const xlsxTemplateUrl = computed(() => studentImportTemplate.url({ query: { format: 'xlsx' } }));
+
+const importRowErrorsList = computed(() => {
+    const rawRows = (importForm.errors as Record<string, string | undefined>).import_rows;
+    if (!rawRows) return [];
+    return rawRows
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+});
+
+const openImportModal = () => {
+    importForm.reset();
+    importForm.clearErrors();
+    importForm.class_id = '';
+    importForm.section_id = '';
+    importForm.admission_date = new Date().toISOString().split('T')[0];
+    importForm.file = null;
+    if (importFileInputRef.value) {
+        importFileInputRef.value.value = '';
+    }
+    isImportModalOpen.value = true;
+};
+
+const handleImportFileSelected = (event: Event) => {
+    const target = event.target as HTMLInputElement;
+    const file = target.files?.[0] ?? null;
+    importForm.file = file;
+    importForm.clearErrors('file');
+};
+
+const handleImportFileDrop = (event: DragEvent) => {
+    const file = event.dataTransfer?.files?.[0] ?? null;
+    if (!file) return;
+    importForm.file = file;
+    importForm.clearErrors('file');
+};
+
+const clearImportFile = () => {
+    importForm.file = null;
+    if (importFileInputRef.value) {
+        importFileInputRef.value.value = '';
+    }
+};
+
+const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
+const submitImportForm = () => {
+    if (!importForm.file) {
+        importForm.setError('file', 'Please select a CSV or Excel (.xlsx) file to import.');
+        return;
+    }
+
+    importForm.post(importStudents().url, {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: (responsePage) => {
+            isImportModalOpen.value = false;
+            importForm.reset();
+            if (importFileInputRef.value) {
+                importFileInputRef.value.value = '';
+            }
+            const flashSuccess = (responsePage.props as { flash?: { success?: string } }).flash?.success;
+            toast.success(flashSuccess ?? 'Students imported and enrolled successfully.');
+        },
+        onError: () => {
+            toast.error('Student import failed. Please review the highlighted errors.');
+        },
+    });
+};
 </script>
 
 <template>
@@ -551,6 +666,16 @@ const confirmToggleStatus = () => {
 
                 <Button
                     v-if="canCreateStudent"
+                    variant="outline"
+                    class="h-10 gap-2 text-sm"
+                    @click="openImportModal"
+                >
+                    <Upload class="h-4 w-4" />
+                    <span>Import Students</span>
+                </Button>
+
+                <Button
+                    v-if="canCreateStudent"
                     class="h-10 w-full sm:w-auto gap-2 shadow-sm"
                     @click="openCreateStudentModal"
                 >
@@ -562,12 +687,14 @@ const confirmToggleStatus = () => {
 
         <!-- KPI Summary Cards -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="indigo">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Total Enrolled
                     </CardTitle>
-                    <Users class="h-4 w-4 text-primary" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 text-indigo-600 dark:text-indigo-400">
+                        <Users class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold tracking-tight">
@@ -579,12 +706,14 @@ const confirmToggleStatus = () => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="emerald">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Active in Current Session
                     </CardTitle>
-                    <GraduationCap class="h-4 w-4 text-emerald-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                        <GraduationCap class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
@@ -596,12 +725,14 @@ const confirmToggleStatus = () => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="blue">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Male Students
                     </CardTitle>
-                    <UserCheck class="h-4 w-4 text-blue-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-blue-500/12 ring-1 ring-blue-500/20 text-blue-600 dark:text-blue-400">
+                        <UserCheck class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold tracking-tight text-blue-600 dark:text-blue-400">
@@ -613,12 +744,14 @@ const confirmToggleStatus = () => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="purple">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-sm font-medium text-muted-foreground">
                         Female Students
                     </CardTitle>
-                    <HeartHandshake class="h-4 w-4 text-purple-500" />
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-purple-500/12 ring-1 ring-purple-500/20 text-purple-600 dark:text-purple-400">
+                        <HeartHandshake class="h-4 w-4" />
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div class="text-2xl font-bold tracking-tight text-purple-600 dark:text-purple-400">
@@ -1447,6 +1580,229 @@ const confirmToggleStatus = () => {
                         <span>{{ studentToToggle?.user.is_active ? 'Deactivate Access' : 'Activate Access' }}</span>
                     </Button>
                 </DialogFooter>
+            </DialogScrollContent>
+        </Dialog>
+
+        <!-- Bulk Import Students Dialog (CSV / Excel) -->
+        <Dialog v-model:open="isImportModalOpen">
+            <DialogScrollContent class="max-w-xl">
+                <DialogHeader>
+                    <DialogTitle class="flex items-center gap-2">
+                        <FileSpreadsheet class="h-5 w-5 text-primary" />
+                        <span>Import Students from CSV or Excel</span>
+                    </DialogTitle>
+                    <DialogDescription>
+                        Select the target class and section for enrollment, then upload a CSV (.csv) or Excel (.xlsx) file containing only the required student details.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form @submit.prevent="submitImportForm" class="space-y-4 py-2">
+                    <!-- Step 1: Class & Enrollment Settings -->
+                    <div class="rounded-lg border border-border/60 bg-muted/20 p-4 space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                <GraduationCap class="h-4 w-4 text-primary" />
+                                <span>1. Target Class & Enrollment</span>
+                            </div>
+                            <Badge v-if="activeSession" variant="secondary" class="text-[11px]">
+                                Session: {{ activeSession.name }}
+                            </Badge>
+                            <Badge v-else variant="destructive" class="text-[11px]">
+                                No Active Session
+                            </Badge>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <Label for="import_class_id">Class <span class="text-destructive">*</span></Label>
+                                <select
+                                    id="import_class_id"
+                                    v-model="importForm.class_id"
+                                    class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+                                    required
+                                >
+                                    <option value="">Select Class...</option>
+                                    <option v-for="c in classes" :key="c.id" :value="c.id">
+                                        {{ c.name }}
+                                    </option>
+                                </select>
+                                <InputError :message="importForm.errors.class_id" />
+                            </div>
+
+                            <div class="space-y-1">
+                                <Label for="import_section_id">Section <span class="text-destructive">*</span></Label>
+                                <select
+                                    id="import_section_id"
+                                    v-model="importForm.section_id"
+                                    class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+                                    :disabled="!importForm.class_id"
+                                    required
+                                >
+                                    <option value="">Select Section...</option>
+                                    <option
+                                        v-for="s in importSectionOptions"
+                                        :key="s.id"
+                                        :value="s.id"
+                                    >
+                                        Section {{ s.name }} (Cap: {{ s.capacity ?? '∞' }})
+                                    </option>
+                                </select>
+                                <InputError :message="importForm.errors.section_id" />
+                            </div>
+
+                            <div class="space-y-1 sm:col-span-2">
+                                <Label for="import_admission_date">Admission Date <span class="text-destructive">*</span></Label>
+                                <Input
+                                    id="import_admission_date"
+                                    v-model="importForm.admission_date"
+                                    type="date"
+                                    required
+                                />
+                                <InputError :message="importForm.errors.admission_date" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Required Columns & Template Download -->
+                    <div class="rounded-lg border border-border/60 bg-muted/20 p-4 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                <FileSpreadsheet class="h-4 w-4 text-emerald-500" />
+                                <span>2. Required Spreadsheet Columns</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <Button variant="outline" size="sm" class="h-7 text-xs gap-1.5" as-child>
+                                    <a :href="csvTemplateUrl">
+                                        <Download class="h-3.5 w-3.5" />
+                                        <span>CSV Template</span>
+                                    </a>
+                                </Button>
+                                <Button variant="outline" size="sm" class="h-7 text-xs gap-1.5" as-child>
+                                    <a :href="xlsxTemplateUrl">
+                                        <Download class="h-3.5 w-3.5" />
+                                        <span>Excel (.xlsx) Template</span>
+                                    </a>
+                                </Button>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-muted-foreground leading-relaxed">
+                            Include only the three required student columns: <code class="font-mono font-semibold text-foreground">first_name</code>,
+                            <code class="font-mono font-semibold text-foreground">last_name</code>, and
+                            <code class="font-mono font-semibold text-foreground">gender</code> (<span class="font-medium">male</span> or <span class="font-medium">female</span>).
+                            Admission numbers, login usernames, and default passwords (<code class="font-mono">12345678</code>) are generated automatically.
+                        </p>
+
+                        <div class="overflow-hidden rounded-md border border-border/60 bg-background text-xs">
+                            <table class="w-full text-left">
+                                <thead class="bg-muted/50 text-muted-foreground font-mono">
+                                    <tr>
+                                        <th class="px-3 py-1.5 border-b border-border/50">first_name</th>
+                                        <th class="px-3 py-1.5 border-b border-border/50">last_name</th>
+                                        <th class="px-3 py-1.5 border-b border-border/50">gender</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-border/40 text-muted-foreground">
+                                    <tr>
+                                        <td class="px-3 py-1.5">MARYAM</td>
+                                        <td class="px-3 py-1.5">ALIYU</td>
+                                        <td class="px-3 py-1.5 font-mono">female</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-3 py-1.5">IBRAHIM</td>
+                                        <td class="px-3 py-1.5">MUSA</td>
+                                        <td class="px-3 py-1.5 font-mono">male</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Upload File -->
+                    <div class="space-y-2">
+                        <Label for="import_student_file">Upload CSV or Excel File <span class="text-destructive">*</span></Label>
+                        <div
+                            class="rounded-lg border-2 border-dashed border-border/80 bg-muted/10 p-4 transition-colors hover:border-primary/50"
+                            @dragover.prevent
+                            @drop.prevent="handleImportFileDrop"
+                        >
+                            <input
+                                ref="importFileInputRef"
+                                id="import_student_file"
+                                type="file"
+                                accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                class="hidden"
+                                @change="handleImportFileSelected"
+                            />
+
+                            <div v-if="!importForm.file" class="flex flex-col items-center justify-center text-center gap-2 py-2">
+                                <Upload class="h-7 w-7 text-muted-foreground" />
+                                <div class="text-xs text-muted-foreground">
+                                    <button
+                                        type="button"
+                                        class="font-semibold text-primary hover:underline cursor-pointer"
+                                        @click="importFileInputRef?.click()"
+                                    >
+                                        Choose a CSV or Excel (.xlsx) file
+                                    </button>
+                                    <span> to import students (max 5 MB)</span>
+                                </div>
+                            </div>
+
+                            <div v-else class="flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <FileSpreadsheet class="h-5 w-5 text-emerald-600 shrink-0" />
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-medium text-foreground truncate">{{ importForm.file.name }}</p>
+                                        <p class="text-xs text-muted-foreground">{{ formatFileSize(importForm.file.size) }}</p>
+                                    </div>
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    class="size-8 shrink-0 text-muted-foreground hover:text-destructive"
+                                    title="Remove selected file"
+                                    @click="clearImportFile"
+                                >
+                                    <X class="size-4" />
+                                </Button>
+                            </div>
+                        </div>
+
+                        <InputError :message="importForm.errors.file" />
+
+                        <div
+                            v-if="importRowErrorsList.length > 1"
+                            class="max-h-36 overflow-y-auto rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive space-y-1"
+                        >
+                            <div class="font-semibold">Row Validation Errors:</div>
+                            <ul class="list-disc pl-4 space-y-0.5">
+                                <li v-for="(err, idx) in importRowErrorsList" :key="idx">{{ err }}</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <DialogFooter class="pt-4">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="isImportModalOpen = false"
+                            :disabled="importForm.processing"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="submit"
+                            :disabled="importForm.processing || !activeSession || !importForm.class_id || !importForm.section_id || !importForm.file"
+                            class="gap-2"
+                        >
+                            <Spinner v-if="importForm.processing" class="size-4" />
+                            <Upload v-else class="size-4" />
+                            <span>Import & Enroll Students</span>
+                        </Button>
+                    </DialogFooter>
+                </form>
             </DialogScrollContent>
         </Dialog>
     </div>

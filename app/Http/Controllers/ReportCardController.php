@@ -315,8 +315,8 @@ class ReportCardController extends Controller
                 }
 
                 $averages = array_column($peerRankItems, 'average');
-                $highestClassAverage = max($averages);
-                $lowestClassAverage = min($averages);
+                $highestClassAverage = round((float) max($averages), 2);
+                $lowestClassAverage = round((float) min($averages), 2);
                 $classTotalAverage = round(array_sum($averages) / count($averages), 2);
             }
         }
@@ -413,6 +413,7 @@ class ReportCardController extends Controller
                 'principal_name' => $school->principal_name ?? 'The Principal',
                 'logo_url' => $school->logo_url,
                 'stamp_url' => $school->stamp_url,
+                'show_report_card_attendance' => (bool) ($school->show_report_card_attendance ?? true),
             ],
             'exam' => $exam ? [
                 'id' => $exam->id,
@@ -543,11 +544,9 @@ class ReportCardController extends Controller
                 }
 
                 $averages = array_column($peerRankItems, 'average');
-                if (! empty($averages)) {
-                    $highestClassAverage = max($averages);
-                    $lowestClassAverage = min($averages);
-                    $classTotalAverage = round(array_sum($averages) / count($averages), 2);
-                }
+                $highestClassAverage = round((float) max($averages), 2);
+                $lowestClassAverage = round((float) min($averages), 2);
+                $classTotalAverage = round(array_sum($averages) / count($averages), 2);
             }
         }
 
@@ -711,6 +710,7 @@ class ReportCardController extends Controller
                 'letterhead_bottom_margin' => $school->letterhead_bottom_margin ?? 50,
                 'letterhead_left_margin' => $school->letterhead_left_margin ?? 40,
                 'letterhead_right_margin' => $school->letterhead_right_margin ?? 40,
+                'show_report_card_attendance' => (bool) ($school->show_report_card_attendance ?? true),
             ],
             'exam' => $exam ? [
                 'id' => $exam->id,

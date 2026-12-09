@@ -176,12 +176,12 @@ const executeDelete = () => {
 
         <!-- Metric KPI Cards (1 Col Mobile, 3 Col Desktop) -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="blue">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Total Departments
                     </CardTitle>
-                    <div class="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-blue-500/12 ring-1 ring-blue-500/20 text-blue-600 dark:text-blue-400">
                         <Library class="size-4" />
                     </div>
                 </CardHeader>
@@ -195,17 +195,17 @@ const executeDelete = () => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="emerald">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Assigned Teachers
                     </CardTitle>
-                    <div class="flex size-7 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 text-emerald-600 dark:text-emerald-400">
                         <Users class="size-4" />
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div class="text-xl sm:text-2xl font-bold text-foreground">
+                    <div class="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400">
                         {{ stats.total_teachers_assigned }}
                     </div>
                     <p class="text-xs text-muted-foreground mt-1">
@@ -214,17 +214,17 @@ const executeDelete = () => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="indigo">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Discipline Subjects
                     </CardTitle>
-                    <div class="flex size-7 items-center justify-center rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 text-indigo-600 dark:text-indigo-400">
                         <BookOpen class="size-4" />
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div class="text-xl sm:text-2xl font-bold text-foreground">
+                    <div class="text-xl sm:text-2xl font-bold text-indigo-600 dark:text-indigo-400">
                         {{ stats.total_subjects_assigned }}
                     </div>
                     <p class="text-xs text-muted-foreground mt-1">
@@ -239,12 +239,13 @@ const executeDelete = () => {
             <Card
                 v-for="dept in departments"
                 :key="dept.id"
-                class="border-border/80 bg-card hover:border-border transition-all duration-200 shadow-xs flex flex-col justify-between"
+                accent="indigo"
+                class="flex flex-col justify-between"
             >
                 <CardHeader class="pb-3">
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-center gap-2.5">
-                            <div class="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <div class="flex size-9 items-center justify-center rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 text-indigo-600 dark:text-indigo-400">
                                 <Library class="size-4.5" />
                             </div>
                             <div>

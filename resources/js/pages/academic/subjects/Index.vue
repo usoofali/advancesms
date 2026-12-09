@@ -416,8 +416,8 @@ watch(
 
         <!-- Metric KPI Cards -->
         <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 sm:gap-3">
-            <Card class="border-border/60 shadow-2xs hover:border-border transition-colors">
-                <CardContent class="p-3 sm:p-3.5 flex items-center justify-between gap-3">
+            <Card accent="indigo" class="py-0 gap-0">
+                <CardContent class="p-3 sm:p-4 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-xs font-medium text-muted-foreground truncate">Total Subjects</p>
                         <p class="text-lg sm:text-xl font-bold tracking-tight text-foreground leading-tight">
@@ -425,14 +425,14 @@ watch(
                         </p>
                         <p class="text-[11px] text-muted-foreground/80 truncate">In master catalog</p>
                     </div>
-                    <div class="rounded-lg bg-primary/10 p-2 text-primary shrink-0">
+                    <div class="rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 p-2.5 text-indigo-600 dark:text-indigo-400 shrink-0">
                         <BookOpen class="size-4" />
                     </div>
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-2xs hover:border-border transition-colors">
-                <CardContent class="p-3 sm:p-3.5 flex items-center justify-between gap-3">
+            <Card accent="blue" class="py-0 gap-0">
+                <CardContent class="p-3 sm:p-4 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-xs font-medium text-muted-foreground truncate">Assigned to Classes</p>
                         <p class="text-lg sm:text-xl font-bold tracking-tight text-blue-600 dark:text-blue-400 leading-tight">
@@ -440,14 +440,14 @@ watch(
                         </p>
                         <p class="text-[11px] text-muted-foreground/80 truncate">Active in classes</p>
                     </div>
-                    <div class="rounded-lg bg-blue-500/10 p-2 text-blue-600 dark:text-blue-400 shrink-0">
+                    <div class="rounded-lg bg-blue-500/12 ring-1 ring-blue-500/20 p-2.5 text-blue-600 dark:text-blue-400 shrink-0">
                         <BookCheck class="size-4" />
                     </div>
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-2xs hover:border-border transition-colors">
-                <CardContent class="p-3 sm:p-3.5 flex items-center justify-between gap-3">
+            <Card accent="amber" class="py-0 gap-0">
+                <CardContent class="p-3 sm:p-4 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-xs font-medium text-muted-foreground truncate">Unassigned</p>
                         <p class="text-lg sm:text-xl font-bold tracking-tight text-amber-600 dark:text-amber-400 leading-tight">
@@ -455,14 +455,14 @@ watch(
                         </p>
                         <p class="text-[11px] text-muted-foreground/80 truncate">Not yet allocated</p>
                     </div>
-                    <div class="rounded-lg bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400 shrink-0">
+                    <div class="rounded-lg bg-amber-500/12 ring-1 ring-amber-500/20 p-2.5 text-amber-600 dark:text-amber-400 shrink-0">
                         <AlertTriangle class="size-4" />
                     </div>
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-2xs hover:border-border transition-colors">
-                <CardContent class="p-3 sm:p-3.5 flex items-center justify-between gap-3">
+            <Card accent="emerald" class="py-0 gap-0">
+                <CardContent class="p-3 sm:p-4 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-xs font-medium text-muted-foreground truncate">Class Allocations</p>
                         <p class="text-lg sm:text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 leading-tight">
@@ -470,7 +470,7 @@ watch(
                         </p>
                         <p class="text-[11px] text-muted-foreground/80 truncate">Class-subject links</p>
                     </div>
-                    <div class="rounded-lg bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-400 shrink-0">
+                    <div class="rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 p-2.5 text-emerald-600 dark:text-emerald-400 shrink-0">
                         <Layers class="size-4" />
                     </div>
                 </CardContent>

@@ -169,6 +169,7 @@ const generationProgress = ref<BatchPdfProgress>({
 const pdfStyle = ref<'minimal' | 'comprehensive'>('comprehensive');
 const fontPairing = ref<'academic_serif' | 'modern_sans' | 'classic_formal'>('academic_serif');
 const useLetterheadImage = ref(true);
+const includeAttendance = ref(true);
 
 const openBatchModal = async () => {
     isBatchModalOpen.value = true;
@@ -188,6 +189,7 @@ const openBatchModal = async () => {
         const json: BatchReportCardData = await res.json();
         batchData.value = json;
         useLetterheadImage.value = Boolean(json.school.letterhead_base64);
+        includeAttendance.value = json.school.show_report_card_attendance ?? true;
     } catch (err: any) {
         toast.error(err.message || 'Error loading batch data.');
         isBatchModalOpen.value = false;
@@ -217,6 +219,7 @@ const handleGeneratePdf = async () => {
         await generateClassBatchReportPdf(batchData.value, {
             useLetterheadImage: useLetterheadImage.value,
             style: pdfStyle.value,
+            includeAttendance: includeAttendance.value,
             fontPairing: fontPairing.value,
             onProgress: (prog) => {
                 generationProgress.value = prog;
@@ -625,11 +628,46 @@ const handleGeneratePdf = async () => {
                                     <div class="space-y-0.5">
                                         <div class="font-bold text-foreground text-xs">Comprehensive Style</div>
                                         <div class="text-[11px] text-muted-foreground leading-relaxed">
-                                            Includes full attendance rate breakdown and class benchmark averages.
+                                            Full standing summary, class benchmark averages, and optional attendance breakdown.
                                         </div>
                                     </div>
                                 </label>
                             </div>
+
+                            <!-- Optional Attendance Section Toggle -->
+                            <label
+                                class="flex items-center justify-between gap-3 p-3 rounded-xl border transition-all"
+                                :class="[
+                                    pdfStyle === 'minimal'
+                                        ? 'border-border/60 bg-muted/20 opacity-60 cursor-not-allowed'
+                                        : includeAttendance
+                                            ? 'border-emerald-500/40 bg-emerald-500/5 cursor-pointer'
+                                            : 'border-border bg-muted/15 cursor-pointer hover:bg-muted/30'
+                                ]"
+                            >
+                                <div class="space-y-0.5">
+                                    <div class="font-bold text-foreground text-xs">
+                                        Include Attendance &amp; Punctuality Profile
+                                    </div>
+                                    <div class="text-[11px] text-muted-foreground leading-relaxed">
+                                        <template v-if="pdfStyle === 'minimal'">
+                                            Minimalist style already omits the attendance box. Switch to Comprehensive style to toggle attendance.
+                                        </template>
+                                        <template v-else-if="includeAttendance">
+                                            Shows Attendance &amp; Punctuality side-by-side with Terminal Academic Standing.
+                                        </template>
+                                        <template v-else>
+                                            Hidden — Terminal Academic Standing expands across full width cleanly.
+                                        </template>
+                                    </div>
+                                </div>
+                                <input
+                                    v-model="includeAttendance"
+                                    type="checkbox"
+                                    :disabled="pdfStyle === 'minimal'"
+                                    class="size-4 rounded border-input text-primary focus:ring-ring shrink-0"
+                                />
+                            </label>
                         </div>
 
                         <!-- Typography & Font Pairing Option -->

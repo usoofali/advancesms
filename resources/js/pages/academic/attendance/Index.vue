@@ -474,72 +474,72 @@ onUnmounted(() => {
         <!-- Attendance Metrics Strip -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <!-- Total Enrolled -->
-            <Card class="border shadow-xs">
+            <Card accent="indigo" class="py-0 gap-0">
                 <CardContent class="p-3.5 sm:p-4 flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-muted-foreground">Total Enrolled</p>
                         <p class="text-xl font-bold tracking-tight text-foreground">{{ liveMetrics.total }}</p>
                     </div>
-                    <div class="rounded-full bg-primary/10 p-2 text-primary">
+                    <div class="rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 p-2 text-indigo-600 dark:text-indigo-400">
                         <Users class="h-4 w-4" />
                     </div>
                 </CardContent>
             </Card>
 
             <!-- Present -->
-            <Card class="border border-emerald-500/20 bg-emerald-50/30 dark:bg-emerald-950/20 shadow-xs">
+            <Card accent="emerald" class="py-0 gap-0">
                 <CardContent class="p-3.5 sm:p-4 flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">Present</p>
                         <p class="text-xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">{{ liveMetrics.present }}</p>
                     </div>
-                    <div class="rounded-full bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-400">
+                    <div class="rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 p-2 text-emerald-600 dark:text-emerald-400">
                         <UserCheck class="h-4 w-4" />
                     </div>
                 </CardContent>
             </Card>
 
             <!-- Late -->
-            <Card class="border border-amber-500/20 bg-amber-50/30 dark:bg-amber-950/20 shadow-xs">
+            <Card accent="amber" class="py-0 gap-0">
                 <CardContent class="p-3.5 sm:p-4 flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-amber-700 dark:text-amber-300">Late</p>
                         <p class="text-xl font-bold tracking-tight text-amber-600 dark:text-amber-400">{{ liveMetrics.late }}</p>
                     </div>
-                    <div class="rounded-full bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400">
+                    <div class="rounded-lg bg-amber-500/12 ring-1 ring-amber-500/20 p-2 text-amber-600 dark:text-amber-400">
                         <Clock class="h-4 w-4" />
                     </div>
                 </CardContent>
             </Card>
 
             <!-- Absent -->
-            <Card class="border border-rose-500/20 bg-rose-50/30 dark:bg-rose-950/20 shadow-xs">
+            <Card accent="rose" class="py-0 gap-0">
                 <CardContent class="p-3.5 sm:p-4 flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-rose-700 dark:text-rose-300">Absent</p>
                         <p class="text-xl font-bold tracking-tight text-rose-600 dark:text-rose-400">{{ liveMetrics.absent }}</p>
                     </div>
-                    <div class="rounded-full bg-rose-500/10 p-2 text-rose-600 dark:text-rose-400">
+                    <div class="rounded-lg bg-rose-500/12 ring-1 ring-rose-500/20 p-2 text-rose-600 dark:text-rose-400">
                         <UserX class="h-4 w-4" />
                     </div>
                 </CardContent>
             </Card>
 
             <!-- Excused -->
-            <Card class="border border-sky-500/20 bg-sky-50/30 dark:bg-sky-950/20 shadow-xs">
+            <Card accent="sky" class="py-0 gap-0">
                 <CardContent class="p-3.5 sm:p-4 flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-sky-700 dark:text-sky-300">Excused</p>
                         <p class="text-xl font-bold tracking-tight text-sky-600 dark:text-sky-400">{{ liveMetrics.excused }}</p>
                     </div>
-                    <div class="rounded-full bg-sky-500/10 p-2 text-sky-600 dark:text-sky-400">
+                    <div class="rounded-lg bg-sky-500/12 ring-1 ring-sky-500/20 p-2 text-sky-600 dark:text-sky-400">
                         <ShieldAlert class="h-4 w-4" />
                     </div>
                 </CardContent>
             </Card>
 
             <!-- Attendance Rate -->
-            <Card class="border shadow-xs">
+            <Card accent="blue" class="py-0 gap-0">
                 <CardContent class="p-3.5 sm:p-4 flex items-center justify-between">
                     <div>
                         <p class="text-xs font-medium text-muted-foreground">Attendance Rate</p>
@@ -547,7 +547,7 @@ onUnmounted(() => {
                             {{ liveMetrics.attendance_rate }}%
                         </p>
                     </div>
-                    <div class="rounded-full bg-muted p-2 text-muted-foreground">
+                    <div class="rounded-lg bg-blue-500/12 ring-1 ring-blue-500/20 p-2 text-blue-600 dark:text-blue-400">
                         <Calendar class="h-4 w-4" />
                     </div>
                 </CardContent>

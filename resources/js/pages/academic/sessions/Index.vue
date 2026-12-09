@@ -344,12 +344,12 @@ const executeDelete = () => {
         <!-- Metric KPI Cards (1 Col Mobile, 2 Col Tablet, 4 Col Desktop) -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <!-- Active Session Card -->
-            <Card class="border-border/60 shadow-xs relative overflow-hidden bg-gradient-to-br from-card via-card to-emerald-500/5">
+            <Card accent="emerald" class="overflow-hidden">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Current Session
                     </CardTitle>
-                    <div class="flex size-7 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-emerald-500/12 ring-1 ring-emerald-500/20 text-emerald-600 dark:text-emerald-400">
                         <CalendarCheck class="size-4" />
                     </div>
                 </CardHeader>
@@ -373,12 +373,12 @@ const executeDelete = () => {
             </Card>
 
             <!-- Active Term Card -->
-            <Card class="border-border/60 shadow-xs relative overflow-hidden bg-gradient-to-br from-card via-card to-blue-500/5">
+            <Card accent="blue" class="overflow-hidden">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Current Term
                     </CardTitle>
-                    <div class="flex size-7 items-center justify-center rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-blue-500/12 ring-1 ring-blue-500/20 text-blue-600 dark:text-blue-400">
                         <CalendarClock class="size-4" />
                     </div>
                 </CardHeader>
@@ -402,12 +402,12 @@ const executeDelete = () => {
             </Card>
 
             <!-- Total Sessions -->
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="indigo" class="overflow-hidden">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Total Sessions
                     </CardTitle>
-                    <div class="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-indigo-500/12 ring-1 ring-indigo-500/20 text-indigo-600 dark:text-indigo-400">
                         <Calendar class="size-4" />
                     </div>
                 </CardHeader>
@@ -422,12 +422,12 @@ const executeDelete = () => {
             </Card>
 
             <!-- Total Terms -->
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="amber" class="overflow-hidden">
                 <CardHeader class="flex flex-row items-center justify-between pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Total Terms
                     </CardTitle>
-                    <div class="flex size-7 items-center justify-center rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-amber-500/12 ring-1 ring-amber-500/20 text-amber-600 dark:text-amber-400">
                         <Layers class="size-4" />
                     </div>
                 </CardHeader>

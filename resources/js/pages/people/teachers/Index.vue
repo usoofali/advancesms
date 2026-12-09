@@ -512,7 +512,7 @@ const confirmToggleStatus = () => {
 
         <!-- Metric KPI Cards -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 print:hidden">
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="indigo" class="py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
                     <CardDescription class="text-xs font-medium">Total Staff</CardDescription>
                     <CardTitle class="text-2xl font-bold text-foreground">
@@ -524,7 +524,7 @@ const confirmToggleStatus = () => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="emerald" class="py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
                     <CardDescription class="text-xs font-medium">Teaching Staff</CardDescription>
                     <CardTitle class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
@@ -536,7 +536,7 @@ const confirmToggleStatus = () => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="blue" class="py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
                     <CardDescription class="text-xs font-medium">Other Roles</CardDescription>
                     <CardTitle class="text-2xl font-bold text-blue-600 dark:text-blue-400">
@@ -548,7 +548,7 @@ const confirmToggleStatus = () => {
                 </CardContent>
             </Card>
 
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="purple" class="py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
                     <CardDescription class="text-xs font-medium">Active Personnel</CardDescription>
                     <CardTitle class="text-2xl font-bold text-purple-600 dark:text-purple-400">

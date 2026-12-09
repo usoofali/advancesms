@@ -6,6 +6,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\EnrollmentStatus;
 use App\Enums\Gender;
 use App\Enums\UserRole;
+use App\Http\Requests\ImportStudentsRequest;
 use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\UpdateStudentRequest;
 use App\Models\AcademicSession;
@@ -17,12 +18,15 @@ use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentMark;
 use App\Models\User;
+use App\Services\SpreadsheetService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentController extends Controller
@@ -321,6 +325,359 @@ class StudentController extends Controller
         });
 
         return redirect()->back()->with('success', "Student profile for '{$fullName}' updated successfully.");
+    }
+
+    /**
+     * Download a minimal student import template (CSV or Excel .xlsx) containing only required columns.
+     */
+    public function downloadImportTemplate(Request $request, SpreadsheetService $spreadsheet): StreamedResponse|HttpResponse
+    {
+        if (! $request->user()?->can('students.create')) {
+            abort(403, 'Unauthorized to download student import template.');
+        }
+
+        $headers = ['first_name', 'last_name', 'gender'];
+        $format = strtolower((string) $request->query('format', 'csv'));
+
+        if ($format === 'xlsx') {
+            $binary = $spreadsheet->buildXlsx([$headers], 'Students Import');
+
+            return response($binary, 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="students_import_template.xlsx"',
+                'Cache-Control' => 'no-store, no-cache',
+            ]);
+        }
+
+        return response()->streamDownload(function () use ($headers) {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // UTF-8 BOM for Microsoft Excel compatibility
+            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($handle, $headers, escape: '\\');
+            fclose($handle);
+        }, 'students_import_template.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache',
+        ]);
+    }
+
+    /**
+     * Bulk import students from a CSV or Excel (.xlsx) file and enroll them into the chosen class & section.
+     */
+    public function import(ImportStudentsRequest $request, SpreadsheetService $spreadsheet): RedirectResponse
+    {
+        /** @var array{class_id: int|string, section_id: int|string, admission_date: string} $validated */
+        $validated = $request->validated();
+
+        $activeSession = AcademicSession::where('is_current', true)->first();
+        if ($activeSession === null) {
+            return redirect()->back()->withErrors([
+                'class_id' => 'No active academic session is currently configured. Please activate an academic session first.',
+            ]);
+        }
+
+        $uploadedFile = $request->file('file');
+        if ($uploadedFile === null) {
+            return redirect()->back()->withErrors([
+                'file' => 'Please select a CSV or Excel (.xlsx) file to import.',
+            ]);
+        }
+
+        try {
+            $rows = $spreadsheet->parse($uploadedFile);
+        } catch (InvalidArgumentException $e) {
+            return redirect()->back()->withErrors([
+                'file' => $e->getMessage(),
+            ]);
+        }
+
+        if (count($rows) < 2) {
+            return redirect()->back()->withErrors([
+                'file' => 'The uploaded file does not contain any student rows beneath the header row.',
+            ]);
+        }
+
+        $columnMap = $this->mapStudentImportHeaders($rows[0]);
+        $missingHeaders = array_values(array_diff(['first_name', 'last_name', 'gender'], array_keys($columnMap)));
+
+        if ($missingHeaders !== []) {
+            return redirect()->back()->withErrors([
+                'file' => 'Missing required column(s): '.implode(', ', $missingHeaders).'. Required columns are: first_name, last_name, gender.',
+            ]);
+        }
+
+        ['rows' => $preparedRows, 'errors' => $rowErrors] = $this->prepareStudentImportRows(
+            array_slice($rows, 1),
+            $columnMap,
+            $spreadsheet
+        );
+
+        if ($rowErrors !== []) {
+            return redirect()->back()->withErrors([
+                'file' => $rowErrors[0],
+                'import_rows' => implode("\n", array_slice($rowErrors, 0, 20)),
+            ]);
+        }
+
+        if ($preparedRows === []) {
+            return redirect()->back()->withErrors([
+                'file' => 'No valid student rows were found in the uploaded file.',
+            ]);
+        }
+
+        $section = Section::with('schoolClass:id,name')->findOrFail((int) $validated['section_id']);
+        $currentCount = $section->activeEnrollmentCount($activeSession->id);
+        $importCount = count($preparedRows);
+
+        if (($currentCount + $importCount) > $section->capacity) {
+            $remaining = max(0, $section->capacity - $currentCount);
+
+            return redirect()->back()->withErrors([
+                'section_id' => "Section '{$section->name}' only has {$remaining} remaining spot(s) (capacity: {$section->capacity}, currently enrolled: {$currentCount}), which is not enough for {$importCount} student(s).",
+            ]);
+        }
+
+        $classId = (int) $validated['class_id'];
+        $sectionId = (int) $validated['section_id'];
+        $admissionDate = $validated['admission_date'];
+        $hashedDefaultPassword = Hash::make('12345678');
+
+        DB::transaction(function () use ($preparedRows, $activeSession, $classId, $sectionId, $admissionDate, $hashedDefaultPassword) {
+            foreach ($preparedRows as $row) {
+                $admissionNumber = $row['admission_number'] ?? Student::generateNextAdmissionNumber();
+                $fullName = trim("{$row['first_name']} {$row['last_name']}");
+                $username = Student::generateStudentUsername($admissionNumber);
+                $email = Student::generateStudentEmail($admissionNumber);
+
+                $user = User::create([
+                    'username' => $username,
+                    'name' => $fullName,
+                    'first_name' => $row['first_name'],
+                    'last_name' => $row['last_name'],
+                    'email' => $email,
+                    'phone' => $row['phone'],
+                    'gender' => $row['gender'],
+                    'role' => UserRole::STUDENT,
+                    'password' => $hashedDefaultPassword,
+                    'is_active' => true,
+                    'email_verified_at' => now(),
+                ]);
+
+                $user->assignRole(UserRole::STUDENT->value);
+
+                $student = Student::create([
+                    'user_id' => $user->id,
+                    'admission_number' => $admissionNumber,
+                    'admission_date' => $admissionDate,
+                    'date_of_birth' => $row['date_of_birth'],
+                    'state_of_origin' => $row['state_of_origin'],
+                    'lga' => $row['lga'],
+                ]);
+
+                Enrollment::create([
+                    'student_id' => $student->id,
+                    'academic_session_id' => $activeSession->id,
+                    'class_id' => $classId,
+                    'section_id' => $sectionId,
+                    'roll_number' => $admissionNumber,
+                    'status' => EnrollmentStatus::ACTIVE,
+                ]);
+            }
+        });
+
+        return redirect()->back()->with('success', "Imported and enrolled {$importCount} student(s) into {$section->full_name} successfully.");
+    }
+
+    /**
+     * Map spreadsheet header cells to canonical student field keys.
+     *
+     * @param  array<int, string>  $headerRow
+     * @return array<string, int>
+     */
+    protected function mapStudentImportHeaders(array $headerRow): array
+    {
+        $aliases = [
+            'first_name' => 'first_name',
+            'firstname' => 'first_name',
+            'first' => 'first_name',
+            'last_name' => 'last_name',
+            'lastname' => 'last_name',
+            'surname' => 'last_name',
+            'last' => 'last_name',
+            'gender' => 'gender',
+            'sex' => 'gender',
+            'admission_number' => 'admission_number',
+            'admission_no' => 'admission_number',
+            'adm_no' => 'admission_number',
+            'date_of_birth' => 'date_of_birth',
+            'dob' => 'date_of_birth',
+            'state_of_origin' => 'state_of_origin',
+            'state' => 'state_of_origin',
+            'lga' => 'lga',
+            'phone' => 'phone',
+            'phone_number' => 'phone',
+        ];
+
+        $map = [];
+        foreach ($headerRow as $index => $cell) {
+            $normalized = strtolower(trim($cell));
+            $normalized = str_replace([' ', '-'], '_', $normalized);
+            $normalized = preg_replace('/[^a-z0-9_]/', '', $normalized) ?? '';
+
+            if (isset($aliases[$normalized])) {
+                $canonical = $aliases[$normalized];
+                if (! isset($map[$canonical])) {
+                    $map[$canonical] = $index;
+                }
+            }
+        }
+
+        return $map;
+    }
+
+    /**
+     * Validate and normalize data rows from an uploaded student spreadsheet.
+     *
+     * @param  array<int, array<int, string>>  $dataRows
+     * @param  array<string, int>  $columnMap
+     * @return array{
+     *     rows: array<int, array{
+     *         first_name: string,
+     *         last_name: string,
+     *         gender: Gender,
+     *         admission_number: string|null,
+     *         date_of_birth: string|null,
+     *         state_of_origin: string|null,
+     *         lga: string|null,
+     *         phone: string|null
+     *     }>,
+     *     errors: array<int, string>
+     * }
+     */
+    protected function prepareStudentImportRows(
+        array $dataRows,
+        array $columnMap,
+        SpreadsheetService $spreadsheet
+    ): array {
+        $prepared = [];
+        $errors = [];
+        $seenAdmissionNumbers = [];
+        $suppliedAdmissionNumbers = [];
+
+        $cellValue = static function (array $row, ?int $index): string {
+            return $index !== null ? trim((string) ($row[$index] ?? '')) : '';
+        };
+
+        foreach ($dataRows as $offset => $rawRow) {
+            $excelRowNumber = $offset + 2;
+            $firstName = $cellValue($rawRow, $columnMap['first_name'] ?? null);
+            $lastName = $cellValue($rawRow, $columnMap['last_name'] ?? null);
+            $rawGender = strtolower($cellValue($rawRow, $columnMap['gender'] ?? null));
+            $admissionNumber = $cellValue($rawRow, $columnMap['admission_number'] ?? null);
+            $rawDob = $cellValue($rawRow, $columnMap['date_of_birth'] ?? null);
+            $state = $cellValue($rawRow, $columnMap['state_of_origin'] ?? null);
+            $lga = $cellValue($rawRow, $columnMap['lga'] ?? null);
+            $phone = $cellValue($rawRow, $columnMap['phone'] ?? null);
+
+            if ($firstName === '' && $lastName === '' && $rawGender === '' && $admissionNumber === '') {
+                continue;
+            }
+
+            if ($firstName === '') {
+                $errors[] = "Row {$excelRowNumber}: First name is required.";
+
+                continue;
+            }
+
+            if (mb_strlen($firstName) > 100) {
+                $errors[] = "Row {$excelRowNumber}: First name must not exceed 100 characters.";
+
+                continue;
+            }
+
+            if ($lastName === '') {
+                $errors[] = "Row {$excelRowNumber}: Last name is required.";
+
+                continue;
+            }
+
+            if (mb_strlen($lastName) > 100) {
+                $errors[] = "Row {$excelRowNumber}: Last name must not exceed 100 characters.";
+
+                continue;
+            }
+
+            $gender = match ($rawGender) {
+                'male', 'm', 'boy' => Gender::MALE,
+                'female', 'f', 'girl' => Gender::FEMALE,
+                default => null,
+            };
+
+            if ($gender === null) {
+                $errors[] = "Row {$excelRowNumber}: Invalid gender '{$rawGender}'. Expected 'male' or 'female'.";
+
+                continue;
+            }
+
+            if ($admissionNumber !== '') {
+                if (mb_strlen($admissionNumber) > 50) {
+                    $errors[] = "Row {$excelRowNumber}: Admission number '{$admissionNumber}' exceeds 50 characters.";
+
+                    continue;
+                }
+
+                $admKey = strtolower($admissionNumber);
+                if (isset($seenAdmissionNumbers[$admKey])) {
+                    $errors[] = "Row {$excelRowNumber}: Duplicate admission number '{$admissionNumber}' found in file.";
+
+                    continue;
+                }
+                $seenAdmissionNumbers[$admKey] = $excelRowNumber;
+                $suppliedAdmissionNumbers[] = $admissionNumber;
+            }
+
+            $dob = null;
+            if ($rawDob !== '') {
+                $dob = $spreadsheet->parseDateValue($rawDob);
+                if ($dob === null) {
+                    $errors[] = "Row {$excelRowNumber}: Invalid date of birth '{$rawDob}'.";
+
+                    continue;
+                }
+            }
+
+            $prepared[] = [
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'gender' => $gender,
+                'admission_number' => $admissionNumber !== '' ? $admissionNumber : null,
+                'date_of_birth' => $dob,
+                'state_of_origin' => $state !== '' ? mb_substr($state, 0, 100) : null,
+                'lga' => $lga !== '' ? mb_substr($lga, 0, 100) : null,
+                'phone' => $phone !== '' ? mb_substr($phone, 0, 30) : null,
+            ];
+        }
+
+        if ($suppliedAdmissionNumbers !== []) {
+            $existingAdmissions = Student::query()
+                ->whereIn('admission_number', $suppliedAdmissionNumbers)
+                ->pluck('admission_number')
+                ->all();
+
+            foreach ($existingAdmissions as $existingAdm) {
+                $rowNum = $seenAdmissionNumbers[strtolower($existingAdm)] ?? '?';
+                $errors[] = "Row {$rowNum}: Admission number '{$existingAdm}' already exists in the system.";
+            }
+        }
+
+        return [
+            'rows' => $prepared,
+            'errors' => $errors,
+        ];
     }
 
     /**

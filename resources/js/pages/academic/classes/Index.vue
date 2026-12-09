@@ -424,7 +424,7 @@ const confirmDelete = () => {
         <!-- Metric KPI Cards -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <!-- Total Classes -->
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="indigo" class="py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
                     <CardDescription class="text-xs font-medium">Total Classes</CardDescription>
                     <CardTitle class="text-2xl font-bold text-foreground">
@@ -439,7 +439,7 @@ const confirmDelete = () => {
             </Card>
 
             <!-- Total Sections -->
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="emerald" class="py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
                     <CardDescription class="text-xs font-medium">Total Sections</CardDescription>
                     <CardTitle class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
@@ -454,7 +454,7 @@ const confirmDelete = () => {
             </Card>
 
             <!-- Educational Stages -->
-            <Card class="border-border/60 shadow-xs col-span-2 sm:col-span-1">
+            <Card accent="blue" class="col-span-2 sm:col-span-1 py-0 gap-0">
                 <CardHeader class="p-4 pb-2">
                     <CardDescription class="text-xs font-medium">Educational Stages</CardDescription>
                     <CardTitle class="text-2xl font-bold text-blue-600 dark:text-blue-400">
@@ -509,9 +509,10 @@ const confirmDelete = () => {
             <Card
                 v-for="cls in filteredClasses"
                 :key="cls.id"
-                class="border-border/70 shadow-xs hover:border-border transition-all overflow-hidden"
+                :accent="cls.stage === 'senior_secondary' ? 'purple' : cls.stage === 'junior_secondary' ? 'blue' : 'emerald'"
+                class="overflow-hidden py-0 gap-0"
             >
-                <CardHeader class="p-4 sm:p-5 bg-card border-b border-border/50">
+                <CardHeader class="p-4 sm:p-5 bg-muted/20 border-b border-border/50">
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <!-- Class Title, Stage & Badges -->
                         <div class="flex items-start sm:items-center gap-3">

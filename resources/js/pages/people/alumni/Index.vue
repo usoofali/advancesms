@@ -266,7 +266,7 @@ const exportCsvUrl = computed(() => {
         <!-- Metric Cards Grid (print:hidden) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 print:hidden">
             <!-- Total Alumni -->
-            <Card class="border-border/60 shadow-xs relative overflow-hidden">
+            <Card accent="purple" class="overflow-hidden">
                 <div class="absolute -right-4 -bottom-4 opacity-10 pointer-events-none">
                     <Award class="w-24 h-24 text-purple-600" />
                 </div>
@@ -287,7 +287,7 @@ const exportCsvUrl = computed(() => {
             </Card>
 
             <!-- Male Graduates -->
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="blue">
                 <CardHeader class="pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
                         <span>Male Graduates</span>
@@ -305,7 +305,7 @@ const exportCsvUrl = computed(() => {
             </Card>
 
             <!-- Female Graduates -->
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="rose">
                 <CardHeader class="pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
                         <span>Female Graduates</span>
@@ -323,7 +323,7 @@ const exportCsvUrl = computed(() => {
             </Card>
 
             <!-- Graduating Batches -->
-            <Card class="border-border/60 shadow-xs">
+            <Card accent="emerald">
                 <CardHeader class="pb-2">
                     <CardTitle class="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
                         <span>Graduating Batches</span>

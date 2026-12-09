@@ -165,4 +165,35 @@ class ReportCardBatchPdfTest extends TestCase
         $this->assertEquals('Absent', $matched['marks'][0]['remark']);
         $this->assertEquals('Absent', $matched['marks'][0]['teacher_comment']);
     }
+
+    public function test_batch_data_includes_school_report_card_attendance_setting(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+        $session = AcademicSession::where('is_current', true)->firstOrFail();
+        $term = AcademicTerm::where('academic_session_id', $session->id)->firstOrFail();
+        $class = SchoolClass::firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+
+        $defaultResponse = $this->actingAs($admin)->getJson(route('academic.report-cards.batch-data', [
+            'session_id' => $session->id,
+            'term_id' => $term->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+        ]));
+
+        $defaultResponse->assertOk();
+        $this->assertTrue($defaultResponse->json('school.show_report_card_attendance'));
+
+        SchoolSetting::current()->update(['show_report_card_attendance' => false]);
+
+        $disabledResponse = $this->actingAs($admin)->getJson(route('academic.report-cards.batch-data', [
+            'session_id' => $session->id,
+            'term_id' => $term->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+        ]));
+
+        $disabledResponse->assertOk();
+        $this->assertFalse($disabledResponse->json('school.show_report_card_attendance'));
+    }
 }

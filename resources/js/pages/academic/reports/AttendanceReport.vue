@@ -408,7 +408,7 @@ const formatDateShort = (dateStr: string) => {
         <!-- KPI Summary Cards Row -->
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-5 print:grid-cols-5">
             <!-- Total Students -->
-            <Card class="border shadow-xs">
+            <Card accent="blue" class="py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Students</span>
@@ -424,11 +424,11 @@ const formatDateShort = (dateStr: string) => {
             </Card>
 
             <!-- Overall Rate -->
-            <Card class="border shadow-xs">
+            <Card accent="indigo" class="py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Attendance Rate</span>
-                        <TrendingUp class="h-4 w-4 text-emerald-500" />
+                        <TrendingUp class="h-4 w-4 text-indigo-500" />
                     </div>
                     <div class="text-2xl font-bold tracking-tight" :class="{
                         'text-emerald-600 dark:text-emerald-400': overallMetrics.attendance_rate >= 90,
@@ -452,7 +452,7 @@ const formatDateShort = (dateStr: string) => {
             </Card>
 
             <!-- Present & Late -->
-            <Card class="border shadow-xs">
+            <Card accent="emerald" class="py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Present / Late</span>
@@ -473,11 +473,11 @@ const formatDateShort = (dateStr: string) => {
             </Card>
 
             <!-- Absent & Excused -->
-            <Card class="border shadow-xs">
+            <Card accent="amber" class="py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Absent / Excused</span>
-                        <XCircle class="h-4 w-4 text-rose-500" />
+                        <XCircle class="h-4 w-4 text-amber-500" />
                     </div>
                     <div class="flex items-baseline gap-2">
                         <span class="text-2xl font-bold text-rose-600 dark:text-rose-400">
@@ -494,7 +494,7 @@ const formatDateShort = (dateStr: string) => {
             </Card>
 
             <!-- Chronic Absentees -->
-            <Card class="border shadow-xs col-span-2 sm:col-span-1">
+            <Card accent="rose" class="col-span-2 sm:col-span-1 py-0 gap-0">
                 <CardContent class="p-4">
                     <div class="flex items-center justify-between text-muted-foreground mb-1">
                         <span class="text-xs font-medium uppercase tracking-wider">Chronic Absentees</span>
