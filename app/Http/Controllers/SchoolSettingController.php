@@ -13,6 +13,7 @@ use App\Models\Grade;
 use App\Models\SchoolSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -116,6 +117,10 @@ class SchoolSettingController extends Controller
         } elseif ($request->has('letterhead_base64')) {
             $base64Input = $request->input('letterhead_base64');
             $data['letterhead_base64'] = ! empty($base64Input) ? $base64Input : null;
+        }
+
+        if (! Schema::hasColumn('school_settings', 'show_report_card_attendance')) {
+            unset($data['show_report_card_attendance']);
         }
 
         $settings->update($data);
