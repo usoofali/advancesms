@@ -37,6 +37,17 @@ interface MarkItem {
     is_absent?: boolean;
 }
 
+interface SelectableNextTerm {
+    id: number;
+    academic_session_id: number;
+    session_name: string;
+    name: string;
+    term_number: number;
+    start_date: string;
+    end_date: string;
+    school_fee: string | number | null;
+}
+
 interface Props {
     enrollment: {
         id: number;
@@ -62,7 +73,11 @@ interface Props {
         id: number;
         name: string;
         term_number: number;
+        start_date?: string | null;
+        end_date?: string | null;
     };
+    availableTerms?: SelectableNextTerm[];
+    defaultNextTermId?: number | null;
     marks: MarkItem[];
     summary: {
         total_score_obtained: number;
@@ -101,6 +116,7 @@ interface Props {
         principal_name: string;
         logo_url: string | null;
         stamp_url: string | null;
+        currency_symbol?: string;
         show_report_card_attendance?: boolean;
     };
     exam: ExamMilestone;
@@ -124,6 +140,65 @@ const canCustomizeAttendance = computed(() => {
 });
 
 const showAttendanceProfile = ref<boolean>(props.school.show_report_card_attendance ?? true);
+
+const canCustomizeNextTerm = computed(() => {
+    const permissions = (page.props.auth?.permissions as string[]) ?? [];
+    const roles = (page.props.auth?.roles as string[]) ?? [];
+    const isOnlyStudentOrGuardian =
+        roles.length > 0 &&
+        roles.every((r) => ['student', 'guardian'].includes(r)) &&
+        !permissions.includes('*') &&
+        !permissions.includes('reports.report_card.generate') &&
+        !permissions.includes('school_settings.update');
+
+    return !isOnlyStudentOrGuardian && (props.availableTerms?.length ?? 0) > 0;
+});
+
+const selectedNextTermId = ref<number | null>(props.defaultNextTermId ?? null);
+
+const selectedNextTerm = computed<SelectableNextTerm | null>(() => {
+    if (selectedNextTermId.value === null) {
+        return null;
+    }
+
+    return (props.availableTerms ?? []).find((t) => t.id === selectedNextTermId.value) ?? null;
+});
+
+const currencySymbol = computed(() => props.school.currency_symbol || '₦');
+
+const formatDate = (dateStr: string | null | undefined): string => {
+    if (!dateStr) {
+        return 'TBA';
+    }
+
+    const parsed = new Date(`${dateStr.substring(0, 10)}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) {
+        return dateStr;
+    }
+
+    return parsed.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    });
+};
+
+const formattedNextTermFee = computed<string | null>(() => {
+    const fee = selectedNextTerm.value?.school_fee;
+    if (fee === null || fee === undefined || fee === '') {
+        return null;
+    }
+
+    const numericFee = Number(fee);
+    if (Number.isNaN(numericFee)) {
+        return null;
+    }
+
+    return `${currencySymbol.value}${numericFee.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
+});
 
 const { applyStyle: enforcePortrait } = usePrintOrientation('portrait', '6mm 8mm');
 
@@ -189,7 +264,29 @@ const isMarkAbsent = (mark: MarkItem): boolean => {
                 <span>Back to Report Cards Roster</span>
             </Link>
 
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <label
+                    v-if="canCustomizeNextTerm"
+                    class="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground shadow-2xs"
+                >
+                    <Calendar class="size-3.5 text-muted-foreground shrink-0" />
+                    <span class="text-muted-foreground whitespace-nowrap">Next Term:</span>
+                    <select
+                        v-model="selectedNextTermId"
+                        aria-label="Select Next Term"
+                        class="bg-transparent text-xs font-semibold text-foreground focus:outline-none cursor-pointer max-w-[230px] truncate"
+                    >
+                        <option :value="null">Hide Next Term Info</option>
+                        <option
+                            v-for="item in availableTerms"
+                            :key="item.id"
+                            :value="item.id"
+                        >
+                            {{ item.name }} ({{ item.session_name }}) — {{ formatDate(item.start_date) }}
+                        </option>
+                    </select>
+                </label>
+
                 <label
                     v-if="canCustomizeAttendance"
                     class="inline-flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground shadow-2xs cursor-pointer select-none hover:bg-muted/40 transition-colors"
@@ -469,6 +566,25 @@ const isMarkAbsent = (mark: MarkItem): boolean => {
                     <span v-if="idx > 0" class="mx-1 text-neutral-400">•</span>
                     <b class="font-bold text-foreground print:text-black">{{ g.name }}:</b>&nbsp;{{ g.mark_from }}-{{ g.mark_to }}% ({{ g.remark }})
                 </span>
+            </div>
+
+            <!-- 6b. Next Term Resumption & School Fee Strip (Optional) -->
+            <div
+                v-if="selectedNextTerm"
+                class="border border-neutral-300 print:border-black/40 rounded px-2 py-1 bg-muted/10 print:bg-transparent mb-1.5 text-[9.5px] print:text-[8.5px] flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5"
+            >
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold uppercase tracking-wider text-[8px] text-muted-foreground print:text-neutral-600">Next Term:</span>
+                    <span class="font-semibold text-foreground print:text-black">{{ selectedNextTerm.name }} ({{ selectedNextTerm.session_name }})</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold uppercase tracking-wider text-[8px] text-muted-foreground print:text-neutral-600">Next Term Begins:</span>
+                    <span class="font-bold text-foreground print:text-black">{{ formatDate(selectedNextTerm.start_date) }}</span>
+                </div>
+                <div v-if="formattedNextTermFee" class="flex items-center gap-1.5">
+                    <span class="font-bold uppercase tracking-wider text-[8px] text-muted-foreground print:text-neutral-600">Next Term School Fee:</span>
+                    <span class="font-black text-emerald-700 print:text-black">{{ formattedNextTermFee }}</span>
+                </div>
             </div>
 
             <!-- 7. Remarks, Certification & Endorsement (Form Master + Principal Seal) -->

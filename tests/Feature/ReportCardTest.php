@@ -368,4 +368,107 @@ class ReportCardTest extends TestCase
         $this->assertSame(77.33, $batchResponse->json('highest_class_average'));
         $this->assertSame(50.67, $batchResponse->json('lowest_class_average'));
     }
+
+    public function test_show_resolves_default_next_term_and_available_terms_with_optional_school_fee(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+
+        $session = AcademicSession::create([
+            'name' => '2035/2036',
+            'start_date' => '2035-09-01',
+            'end_date' => '2036-07-31',
+            'is_current' => false,
+        ]);
+
+        $firstTerm = AcademicTerm::create([
+            'academic_session_id' => $session->id,
+            'name' => 'First Term',
+            'term_number' => 1,
+            'start_date' => '2035-09-08',
+            'end_date' => '2035-12-12',
+            'school_fee' => null,
+            'is_current' => false,
+        ]);
+
+        $secondTerm = AcademicTerm::create([
+            'academic_session_id' => $session->id,
+            'name' => 'Second Term',
+            'term_number' => 2,
+            'start_date' => '2036-01-12',
+            'end_date' => '2036-04-03',
+            'school_fee' => '45000.00',
+            'is_current' => false,
+        ]);
+
+        $thirdTerm = AcademicTerm::create([
+            'academic_session_id' => $session->id,
+            'name' => 'Third Term',
+            'term_number' => 3,
+            'start_date' => '2036-04-27',
+            'end_date' => '2036-07-24',
+            'school_fee' => null,
+            'is_current' => false,
+        ]);
+
+        $nextSession = AcademicSession::create([
+            'name' => '2036/2037',
+            'start_date' => '2036-09-01',
+            'end_date' => '2037-07-31',
+            'is_current' => false,
+        ]);
+
+        $nextSessionFirstTerm = AcademicTerm::create([
+            'academic_session_id' => $nextSession->id,
+            'name' => 'First Term',
+            'term_number' => 1,
+            'start_date' => '2036-09-07',
+            'end_date' => '2036-12-11',
+            'school_fee' => '50000.00',
+            'is_current' => false,
+        ]);
+
+        $class = SchoolClass::firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+        $studentUser = User::factory()->create(['name' => 'Next Term Test Student', 'gender' => 'male']);
+        $student = Student::create([
+            'user_id' => $studentUser->id,
+            'admission_number' => 'ADM-NEXT-001',
+            'admission_date' => now()->toDateString(),
+        ]);
+
+        $enrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'academic_session_id' => $session->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'status' => EnrollmentStatus::ACTIVE,
+        ]);
+
+        // First Term should auto-resolve Second Term (with school_fee)
+        $this->actingAs($admin)
+            ->get(route('academic.report-cards.show', ['enrollment' => $enrollment, 'term_id' => $firstTerm->id]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('defaultNextTermId', $secondTerm->id)
+                ->where('term.start_date', '2035-09-08')
+                ->where('school.currency_symbol', SchoolSetting::current()->currency_symbol ?: '₦')
+                ->has('availableTerms')
+            );
+
+        // Third Term should auto-resolve next session's First Term
+        $this->actingAs($admin)
+            ->get(route('academic.report-cards.show', ['enrollment' => $enrollment, 'term_id' => $thirdTerm->id]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('defaultNextTermId', $nextSessionFirstTerm->id)
+            );
+
+        // Explicit next_term_id=none hides next term by default
+        $this->actingAs($admin)
+            ->get(route('academic.report-cards.show', ['enrollment' => $enrollment, 'term_id' => $firstTerm->id, 'next_term_id' => 'none']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('defaultNextTermId', null)
+            );
+    }
 }

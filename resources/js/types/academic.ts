@@ -5,6 +5,7 @@ export interface AcademicTerm {
     term_number: number;
     start_date: string;
     end_date: string;
+    school_fee?: string | number | null;
     is_current: boolean;
     created_at?: string;
     updated_at?: string;

@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int $term_number
  * @property Carbon $start_date
  * @property Carbon $end_date
+ * @property string|null $school_fee
  * @property bool $is_current
  * @property-read AcademicSession $academicSession
  */
@@ -36,6 +37,7 @@ class AcademicTerm extends Model
         'term_number',
         'start_date',
         'end_date',
+        'school_fee',
         'is_current',
     ];
 
@@ -45,6 +47,7 @@ class AcademicTerm extends Model
             'term_number' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
+            'school_fee' => 'decimal:2',
             'is_current' => 'boolean',
         ];
     }

@@ -82,9 +82,18 @@ export interface StudentReportItem {
     };
 }
 
+export interface NextTermInfo {
+    id?: number;
+    name: string;
+    session_name?: string;
+    start_date: string;
+    school_fee: string | number | null;
+}
+
 export interface BatchReportCardData {
     session_name: string;
     term_name: string;
+    default_next_term?: NextTermInfo | null;
     class_name: string;
     section_name: string;
     class_total_students: number;
@@ -109,6 +118,7 @@ export interface BatchReportCardData {
         letterhead_bottom_margin: number;
         letterhead_left_margin: number;
         letterhead_right_margin: number;
+        currency_symbol?: string;
         show_report_card_attendance?: boolean;
     };
     exam: {
@@ -145,12 +155,53 @@ export interface BatchPdfOptions {
     useLetterheadImage: boolean;
     style: 'minimal' | 'comprehensive';
     includeAttendance?: boolean;
+    nextTerm?: NextTermInfo | null;
     fontPairing?: 'academic_serif' | 'modern_sans' | 'classic_formal';
     topMargin?: number;
     bottomMargin?: number;
     leftMargin?: number;
     rightMargin?: number;
     onProgress?: (progress: BatchPdfProgress) => void;
+}
+
+function formatPdfDate(dateStr: string | null | undefined): string {
+    if (!dateStr) {
+        return 'TBA';
+    }
+
+    const parsed = new Date(`${dateStr.substring(0, 10)}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) {
+        return dateStr;
+    }
+
+    return parsed.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    });
+}
+
+function formatPdfCurrency(
+    amount: string | number | null | undefined,
+    currencySymbol?: string,
+): string | null {
+    if (amount === null || amount === undefined || amount === '') {
+        return null;
+    }
+
+    const numericAmount = Number(amount);
+    if (Number.isNaN(numericAmount)) {
+        return null;
+    }
+
+    // Standard Type1 PDF fonts (Helvetica, Times) use WinAnsi encoding and cannot render '₦' (U+20A6)
+    const rawSymbol = currencySymbol || '₦';
+    const safePrefix = rawSymbol === '₦' ? 'NGN ' : rawSymbol;
+
+    return `${safePrefix}${numericAmount.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
 }
 
 /**
@@ -186,6 +237,11 @@ export async function generateClassBatchReportPdf(
     const totalStudentsInSection = data.section_total_students || totalStudentsInClass;
     const totalStudents = data.students.length;
     const includeAttendance = options.includeAttendance ?? (data.school.show_report_card_attendance ?? true);
+    const resolvedNextTerm = options.nextTerm !== undefined ? options.nextTerm : (data.default_next_term ?? null);
+    const nextTermDateLabel = resolvedNextTerm ? formatPdfDate(resolvedNextTerm.start_date) : null;
+    const nextTermFeeLabel = resolvedNextTerm
+        ? formatPdfCurrency(resolvedNextTerm.school_fee, data.school.currency_symbol)
+        : null;
 
     options.onProgress?.({
         stage: 'compiling',
@@ -640,6 +696,65 @@ export async function generateClassBatchReportPdf(
                 });
             }
 
+            // 6b. Next Term Resumption & School Fee Strip (Optional)
+            if (resolvedNextTerm) {
+                const nextTermCells: any[] = [
+                    {
+                        stack: [
+                            { text: 'NEXT TERM', fontSize: 7, bold: true, color: '#64748b' },
+                            {
+                                text: resolvedNextTerm.session_name
+                                    ? `${resolvedNextTerm.name} (${resolvedNextTerm.session_name})`
+                                    : resolvedNextTerm.name,
+                                fontSize: 8.5,
+                                bold: true,
+                                color: '#0f172a',
+                                margin: [0, 1, 0, 0],
+                            },
+                        ],
+                    },
+                    {
+                        stack: [
+                            { text: 'NEXT TERM BEGINS', fontSize: 7, bold: true, color: '#64748b' },
+                            {
+                                text: nextTermDateLabel || 'TBA',
+                                fontSize: 8.5,
+                                bold: true,
+                                color: '#0f172a',
+                                margin: [0, 1, 0, 0],
+                            },
+                        ],
+                    },
+                ];
+
+                if (nextTermFeeLabel) {
+                    nextTermCells.push({
+                        stack: [
+                            { text: 'NEXT TERM SCHOOL FEE', fontSize: 7, bold: true, color: '#64748b' },
+                            {
+                                text: nextTermFeeLabel,
+                                fontSize: 8.5,
+                                bold: true,
+                                color: '#0f172a',
+                                margin: [0, 1, 0, 0],
+                            },
+                        ],
+                    });
+                }
+
+                pdfContent.push({
+                    table: {
+                        widths: nextTermCells.map(() => '*'),
+                        body: [nextTermCells],
+                    },
+                    layout: {
+                        hLineColor: () => '#cbd5e1',
+                        vLineColor: () => '#e2e8f0',
+                    },
+                    margin: [0, 0, 0, 6],
+                });
+            }
+
             // 7. Remarks & Endorsement Box (Remarks = 9pt, Principal Name & Title = 9pt)
             const principalSealStack: any[] = [];
             if (data.school.stamp_base64) {
@@ -824,6 +939,38 @@ export async function generateClassBatchReportPdf(
                 ],
                 margin: [0, 0, 0, 8],
             });
+
+            if (resolvedNextTerm) {
+                const nextTermCols: any[] = [
+                    {
+                        text: [
+                            { text: 'NEXT TERM BEGINS: ', bold: true, color: '#334155' },
+                            {
+                                text: `${nextTermDateLabel || 'TBA'} (${resolvedNextTerm.name})`,
+                                bold: true,
+                                color: '#0f172a',
+                            },
+                        ],
+                        fontSize: 9,
+                    },
+                ];
+
+                if (nextTermFeeLabel) {
+                    nextTermCols.push({
+                        text: [
+                            { text: 'NEXT TERM SCHOOL FEE: ', bold: true, color: '#334155' },
+                            { text: nextTermFeeLabel, bold: true, color: '#0f172a' },
+                        ],
+                        fontSize: 9,
+                        alignment: 'right',
+                    });
+                }
+
+                pdfContent.push({
+                    columns: nextTermCols,
+                    margin: [0, 0, 0, 8],
+                });
+            }
 
             // Minimalist Remarks & Attached Signatures (Remarks = 9pt, Principal Name & Title = 9pt)
             const minPrincipalStack: any[] = [

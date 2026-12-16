@@ -299,4 +299,60 @@ class AcademicCalendarTest extends TestCase
         $otherActiveTermsCount = AcademicTerm::where('id', '!=', $term->id)->where('is_current', true)->count();
         $this->assertEquals(0, $otherActiveTermsCount);
     }
+
+    public function test_authorized_user_can_manage_optional_school_fee_on_academic_term(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+
+        $session = AcademicSession::create([
+            'name' => '2033/2034',
+            'start_date' => '2033-09-01',
+            'end_date' => '2034-07-31',
+            'is_current' => false,
+        ]);
+
+        // Create with negative school_fee fails validation
+        $invalidResponse = $this->actingAs($admin)->post(route('academic.terms.store'), [
+            'academic_session_id' => $session->id,
+            'name' => 'First Term',
+            'term_number' => 1,
+            'start_date' => '2033-09-01',
+            'end_date' => '2033-12-15',
+            'school_fee' => -500,
+        ]);
+
+        $invalidResponse->assertSessionHasErrors(['school_fee']);
+
+        // Create with valid school_fee
+        $createResponse = $this->actingAs($admin)->post(route('academic.terms.store'), [
+            'academic_session_id' => $session->id,
+            'name' => 'First Term',
+            'term_number' => 1,
+            'start_date' => '2033-09-01',
+            'end_date' => '2033-12-15',
+            'school_fee' => '45000.50',
+            'is_current' => false,
+        ]);
+
+        $createResponse->assertRedirect();
+        $this->assertDatabaseHas('academic_terms', [
+            'academic_session_id' => $session->id,
+            'term_number' => 1,
+            'school_fee' => 45000.50,
+        ]);
+
+        $term = AcademicTerm::where('academic_session_id', $session->id)->firstOrFail();
+
+        // Update school_fee to null (optional / cleared)
+        $clearResponse = $this->actingAs($admin)->put(route('academic.terms.update', $term), [
+            'name' => 'First Term',
+            'term_number' => 1,
+            'start_date' => '2033-09-01',
+            'end_date' => '2033-12-15',
+            'school_fee' => null,
+        ]);
+
+        $clearResponse->assertRedirect();
+        $this->assertNull($term->fresh()->school_fee);
+    }
 }

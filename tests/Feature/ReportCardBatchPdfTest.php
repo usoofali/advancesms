@@ -196,4 +196,63 @@ class ReportCardBatchPdfTest extends TestCase
         $disabledResponse->assertOk();
         $this->assertFalse($disabledResponse->json('school.show_report_card_attendance'));
     }
+
+    public function test_batch_data_includes_default_next_term_and_currency_symbol(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+
+        $session = AcademicSession::create([
+            'name' => '2038/2039',
+            'start_date' => '2038-09-01',
+            'end_date' => '2039-07-31',
+            'is_current' => false,
+        ]);
+
+        $firstTerm = AcademicTerm::create([
+            'academic_session_id' => $session->id,
+            'name' => 'First Term',
+            'term_number' => 1,
+            'start_date' => '2038-09-06',
+            'end_date' => '2038-12-10',
+            'school_fee' => null,
+            'is_current' => false,
+        ]);
+
+        $secondTerm = AcademicTerm::create([
+            'academic_session_id' => $session->id,
+            'name' => 'Second Term',
+            'term_number' => 2,
+            'start_date' => '2039-01-10',
+            'end_date' => '2039-04-01',
+            'school_fee' => '32500.00',
+            'is_current' => false,
+        ]);
+
+        $class = SchoolClass::firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+
+        $response = $this->actingAs($admin)->getJson(route('academic.report-cards.batch-data', [
+            'session_id' => $session->id,
+            'term_id' => $firstTerm->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+        ]));
+
+        $response->assertOk();
+        $this->assertSame($secondTerm->id, $response->json('default_next_term.id'));
+        $this->assertSame('2039-01-10', $response->json('default_next_term.start_date'));
+        $this->assertSame('32500.00', $response->json('default_next_term.school_fee'));
+        $this->assertSame(SchoolSetting::current()->currency_symbol ?: '₦', $response->json('school.currency_symbol'));
+
+        // When no subsequent term exists, default_next_term is null
+        $lastTermResponse = $this->actingAs($admin)->getJson(route('academic.report-cards.batch-data', [
+            'session_id' => $session->id,
+            'term_id' => $secondTerm->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+        ]));
+
+        $lastTermResponse->assertOk();
+        $this->assertNull($lastTermResponse->json('default_next_term'));
+    }
 }

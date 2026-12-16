@@ -18,6 +18,7 @@ use App\Services\AcademicRankingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -42,9 +43,9 @@ class ReportCardController extends Controller
 
         // Sessions & Terms
         $sessions = AcademicSession::query()
-            ->with(['terms:id,academic_session_id,name,is_current'])
+            ->with(['terms:id,academic_session_id,name,term_number,start_date,end_date,school_fee,is_current'])
             ->orderByDesc('start_date')
-            ->get(['id', 'name', 'is_current']);
+            ->get(['id', 'name', 'start_date', 'end_date', 'is_current']);
 
         $activeSession = $sessions->firstWhere('is_current', true) ?? $sessions->first();
         $defaultSessionId = $activeSession ? $activeSession->id : 0;
@@ -176,6 +177,35 @@ class ReportCardController extends Controller
         $term = $terms->firstWhere('id', $selectedTermId)
             ?? $terms->firstWhere('is_current', true)
             ?? $terms->first();
+
+        $allTerms = AcademicTerm::query()
+            ->with('academicSession:id,name')
+            ->orderBy('start_date')
+            ->orderBy('term_number')
+            ->get(['id', 'academic_session_id', 'name', 'term_number', 'start_date', 'end_date', 'school_fee', 'is_current']);
+
+        $resolvedNextTerm = $this->resolveNextTerm($term, $allTerms);
+        $requestedNextTermId = $request->query('next_term_id');
+        $defaultNextTermId = $resolvedNextTerm?->id;
+
+        if ($requestedNextTermId !== null) {
+            if ($requestedNextTermId === 'none' || (int) $requestedNextTermId === 0) {
+                $defaultNextTermId = null;
+            } elseif ($allTerms->contains('id', (int) $requestedNextTermId)) {
+                $defaultNextTermId = (int) $requestedNextTermId;
+            }
+        }
+
+        $availableTerms = $allTerms->map(fn (AcademicTerm $item): array => [
+            'id' => $item->id,
+            'academic_session_id' => $item->academic_session_id,
+            'session_name' => $item->academicSession->name,
+            'name' => $item->name,
+            'term_number' => $item->term_number,
+            'start_date' => $item->start_date->toDateString(),
+            'end_date' => $item->end_date->toDateString(),
+            'school_fee' => $item->school_fee,
+        ])->values()->all();
 
         // Exam Milestone
         $exam = null;
@@ -374,7 +404,11 @@ class ReportCardController extends Controller
                 'id' => $term ? $term->id : 0,
                 'name' => $term ? $term->name : 'Terminal Examination',
                 'term_number' => $term ? $term->term_number : 1,
+                'start_date' => $term?->start_date->toDateString(),
+                'end_date' => $term?->end_date->toDateString(),
             ],
+            'availableTerms' => $availableTerms,
+            'defaultNextTermId' => $defaultNextTermId,
             'marks' => $marksList,
             'summary' => [
                 'total_score_obtained' => $totalScoreObtained,
@@ -413,6 +447,7 @@ class ReportCardController extends Controller
                 'principal_name' => $school->principal_name ?? 'The Principal',
                 'logo_url' => $school->logo_url,
                 'stamp_url' => $school->stamp_url,
+                'currency_symbol' => $school->currency_symbol ?: '₦',
                 'show_report_card_attendance' => (bool) ($school->show_report_card_attendance ?? true),
             ],
             'exam' => $exam ? [
@@ -683,9 +718,24 @@ class ReportCardController extends Controller
             $logoBase64 = 'data:'.$mime.';base64,'.base64_encode(Storage::disk('public')->get($school->logo_path));
         }
 
+        $allTerms = AcademicTerm::query()
+            ->with('academicSession:id,name')
+            ->orderBy('start_date')
+            ->orderBy('term_number')
+            ->get(['id', 'academic_session_id', 'name', 'term_number', 'start_date', 'end_date', 'school_fee', 'is_current']);
+
+        $defaultNextTerm = $this->resolveNextTerm($term, $allTerms);
+
         return response()->json([
             'session_name' => $session->name,
             'term_name' => $term->name,
+            'default_next_term' => $defaultNextTerm ? [
+                'id' => $defaultNextTerm->id,
+                'name' => $defaultNextTerm->name,
+                'session_name' => $defaultNextTerm->academicSession->name,
+                'start_date' => $defaultNextTerm->start_date->toDateString(),
+                'school_fee' => $defaultNextTerm->school_fee,
+            ] : null,
             'class_name' => $class->name,
             'section_name' => $section->name,
             'class_total_students' => $classTotalStudents,
@@ -710,6 +760,7 @@ class ReportCardController extends Controller
                 'letterhead_bottom_margin' => $school->letterhead_bottom_margin ?? 50,
                 'letterhead_left_margin' => $school->letterhead_left_margin ?? 40,
                 'letterhead_right_margin' => $school->letterhead_right_margin ?? 40,
+                'currency_symbol' => $school->currency_symbol ?: '₦',
                 'show_report_card_attendance' => (bool) ($school->show_report_card_attendance ?? true),
             ],
             'exam' => $exam ? [
@@ -738,5 +789,37 @@ class ReportCardController extends Controller
             'students' => $studentsData,
             'grades' => $grades,
         ]);
+    }
+
+    /**
+     * Resolve the earliest chronological term starting after the given term.
+     *
+     * @param  Collection<int, AcademicTerm>  $allTerms
+     */
+    protected function resolveNextTerm(?AcademicTerm $currentTerm, Collection $allTerms): ?AcademicTerm
+    {
+        if (! $currentTerm) {
+            return null;
+        }
+
+        $afterEnd = $allTerms->first(function (AcademicTerm $candidate) use ($currentTerm): bool {
+            if ($candidate->id === $currentTerm->id) {
+                return false;
+            }
+
+            return $candidate->start_date->gt($currentTerm->end_date);
+        });
+
+        if ($afterEnd) {
+            return $afterEnd;
+        }
+
+        return $allTerms->first(function (AcademicTerm $candidate) use ($currentTerm): bool {
+            if ($candidate->id === $currentTerm->id) {
+                return false;
+            }
+
+            return $candidate->start_date->gt($currentTerm->start_date);
+        });
     }
 }

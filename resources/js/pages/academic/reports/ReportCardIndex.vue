@@ -2,6 +2,8 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
     Award,
+    Banknote,
+    Calendar,
     CheckCircle2,
     ChevronLeft,
     ChevronRight,
@@ -170,6 +172,86 @@ const pdfStyle = ref<'minimal' | 'comprehensive'>('comprehensive');
 const fontPairing = ref<'academic_serif' | 'modern_sans' | 'classic_formal'>('academic_serif');
 const useLetterheadImage = ref(true);
 const includeAttendance = ref(true);
+const selectedNextTermId = ref<number | null>(null);
+
+interface SelectableBatchTerm {
+    id: number;
+    name: string;
+    session_name: string;
+    term_number: number;
+    start_date: string;
+    end_date: string;
+    school_fee: string | number | null;
+}
+
+const allSelectableTerms = computed<SelectableBatchTerm[]>(() => {
+    const list: SelectableBatchTerm[] = [];
+
+    for (const sess of props.sessions) {
+        for (const term of sess.terms ?? []) {
+            list.push({
+                id: term.id,
+                name: term.name,
+                session_name: sess.name,
+                term_number: term.term_number ?? 1,
+                start_date: term.start_date ?? '',
+                end_date: term.end_date ?? '',
+                school_fee: term.school_fee ?? null,
+            });
+        }
+    }
+
+    return list.sort((a, b) => {
+        if (a.start_date && b.start_date && a.start_date !== b.start_date) {
+            return a.start_date.localeCompare(b.start_date);
+        }
+
+        return a.term_number - b.term_number;
+    });
+});
+
+const selectedNextTerm = computed<SelectableBatchTerm | null>(() => {
+    if (selectedNextTermId.value === null) {
+        return null;
+    }
+
+    return allSelectableTerms.value.find((t) => t.id === selectedNextTermId.value) ?? null;
+});
+
+const formatTermDate = (dateStr: string | null | undefined): string => {
+    if (!dateStr) {
+        return 'TBA';
+    }
+
+    const parsed = new Date(`${dateStr.substring(0, 10)}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) {
+        return dateStr;
+    }
+
+    return parsed.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    });
+};
+
+const formatBatchSchoolFee = (fee: string | number | null | undefined): string | null => {
+    if (fee === null || fee === undefined || fee === '') {
+        return null;
+    }
+
+    const numericFee = Number(fee);
+    if (Number.isNaN(numericFee)) {
+        return null;
+    }
+
+    const symbol = batchData.value?.school.currency_symbol || '₦';
+
+    return `${symbol}${numericFee.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
+};
 
 const openBatchModal = async () => {
     isBatchModalOpen.value = true;
@@ -190,6 +272,7 @@ const openBatchModal = async () => {
         batchData.value = json;
         useLetterheadImage.value = Boolean(json.school.letterhead_base64);
         includeAttendance.value = json.school.show_report_card_attendance ?? true;
+        selectedNextTermId.value = json.default_next_term?.id ?? null;
     } catch (err: any) {
         toast.error(err.message || 'Error loading batch data.');
         isBatchModalOpen.value = false;
@@ -220,6 +303,15 @@ const handleGeneratePdf = async () => {
             useLetterheadImage: useLetterheadImage.value,
             style: pdfStyle.value,
             includeAttendance: includeAttendance.value,
+            nextTerm: selectedNextTerm.value
+                ? {
+                      id: selectedNextTerm.value.id,
+                      name: selectedNextTerm.value.name,
+                      session_name: selectedNextTerm.value.session_name,
+                      start_date: selectedNextTerm.value.start_date,
+                      school_fee: selectedNextTerm.value.school_fee,
+                  }
+                : null,
             fontPairing: fontPairing.value,
             onProgress: (prog) => {
                 generationProgress.value = prog;
@@ -668,6 +760,63 @@ const handleGeneratePdf = async () => {
                                     class="size-4 rounded border-input text-primary focus:ring-ring shrink-0"
                                 />
                             </label>
+                        </div>
+
+                        <!-- Next Term Resumption & School Fee -->
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <Label for="batch_next_term" class="text-xs font-bold block">
+                                    Next Term Resumption &amp; School Fee
+                                </Label>
+                                <Badge
+                                    v-if="selectedNextTerm"
+                                    variant="outline"
+                                    class="text-[10px] border-primary/30 text-primary"
+                                >
+                                    Included on PDF
+                                </Badge>
+                                <Badge
+                                    v-else
+                                    variant="outline"
+                                    class="text-[10px] text-muted-foreground"
+                                >
+                                    Omitted
+                                </Badge>
+                            </div>
+
+                            <select
+                                id="batch_next_term"
+                                v-model="selectedNextTermId"
+                                class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <option :value="null">Do not include Next Term details</option>
+                                <option
+                                    v-for="item in allSelectableTerms"
+                                    :key="item.id"
+                                    :value="item.id"
+                                >
+                                    {{ item.name }} ({{ item.session_name }}) — Starts {{ formatTermDate(item.start_date) }}
+                                </option>
+                            </select>
+
+                            <div
+                                v-if="selectedNextTerm"
+                                class="rounded-lg border border-border/80 bg-muted/25 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                            >
+                                <div class="flex items-center gap-1.5 text-foreground">
+                                    <Calendar class="size-3.5 text-primary shrink-0" />
+                                    <span class="text-muted-foreground">Next Term Begins:</span>
+                                    <strong class="font-semibold">{{ formatTermDate(selectedNextTerm.start_date) }}</strong>
+                                </div>
+                                <div v-if="formatBatchSchoolFee(selectedNextTerm.school_fee)" class="flex items-center gap-1.5 text-foreground">
+                                    <Banknote class="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                    <span class="text-muted-foreground">School Fee:</span>
+                                    <strong class="font-semibold text-emerald-700 dark:text-emerald-400">{{ formatBatchSchoolFee(selectedNextTerm.school_fee) }}</strong>
+                                </div>
+                                <div v-else class="text-muted-foreground italic">
+                                    No school fee set — fee field omitted
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Typography & Font Pairing Option -->
