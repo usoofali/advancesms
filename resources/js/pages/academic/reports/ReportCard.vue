@@ -571,7 +571,7 @@ const isMarkAbsent = (mark: MarkItem): boolean => {
             <!-- 6b. Next Term Resumption & School Fee Strip (Optional) -->
             <div
                 v-if="selectedNextTerm"
-                class="border border-neutral-300 print:border-black/40 rounded px-2 py-1 bg-muted/10 print:bg-transparent mb-1.5 text-[9.5px] print:text-[8.5px] flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5"
+                class="border border-neutral-300 print:border-black/40 rounded px-2 py-1 bg-muted/10 print:bg-transparent mb-1.5 text-[9.5px] print:text-[8.5px] flex flex-wrap items-center justify-start gap-x-6 gap-y-0.5 text-left"
             >
                 <div class="flex items-center gap-1.5">
                     <span class="font-bold uppercase tracking-wider text-[8px] text-muted-foreground print:text-neutral-600">Next Term:</span>
@@ -584,10 +584,15 @@ const isMarkAbsent = (mark: MarkItem): boolean => {
                 <div class="flex items-center gap-1.5">
                     <span class="font-bold uppercase tracking-wider text-[8px] text-muted-foreground print:text-neutral-600">Next Term School Fee:</span>
                     <span
-                        :class="formattedNextTermFee ? 'font-black text-emerald-700 print:text-black' : 'font-medium text-muted-foreground print:text-black'"
+                        v-if="formattedNextTermFee"
+                        class="font-black text-emerald-700 print:text-black"
                     >
-                        {{ formattedNextTermFee || '—' }}
+                        {{ formattedNextTermFee }}
                     </span>
+                    <span
+                        v-else
+                        class="inline-block min-w-[95px] border-b border-neutral-500 print:border-black/80 leading-none"
+                    >&nbsp;</span>
                 </div>
             </div>
 

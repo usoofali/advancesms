@@ -728,13 +728,14 @@ export async function generateClassBatchReportPdf(
                     },
                     {
                         stack: [
-                            { text: 'NEXT TERM SCHOOL FEE', fontSize: 7, bold: true, color: '#64748b' },
+                            { text: 'NEXT TERM SCHOOL FEE', fontSize: 7, bold: true, color: '#64748b', alignment: 'left' },
                             {
-                                text: nextTermFeeLabel || '—',
+                                text: nextTermFeeLabel || '______________________',
                                 fontSize: 8.5,
-                                bold: true,
+                                bold: Boolean(nextTermFeeLabel),
                                 color: nextTermFeeLabel ? '#0f172a' : '#64748b',
-                                margin: [0, 1, 0, 0],
+                                alignment: 'left',
+                                margin: [0, nextTermFeeLabel ? 1 : 3, 0, 0],
                             },
                         ],
                     },
@@ -950,19 +951,25 @@ export async function generateClassBatchReportPdf(
                             },
                         ],
                         fontSize: 9,
+                        alignment: 'left',
                     },
                     {
                         text: [
                             { text: 'NEXT TERM SCHOOL FEE: ', bold: true, color: '#334155' },
-                            { text: nextTermFeeLabel || '—', bold: true, color: nextTermFeeLabel ? '#0f172a' : '#64748b' },
+                            {
+                                text: nextTermFeeLabel || '______________________',
+                                bold: Boolean(nextTermFeeLabel),
+                                color: nextTermFeeLabel ? '#0f172a' : '#64748b',
+                            },
                         ],
                         fontSize: 9,
-                        alignment: 'right',
+                        alignment: 'left',
                     },
                 ];
 
                 pdfContent.push({
                     columns: nextTermCols,
+                    columnGap: 16,
                     margin: [0, 0, 0, 8],
                 });
             }
