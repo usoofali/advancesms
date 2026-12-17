@@ -181,7 +181,6 @@ interface SelectableBatchTerm {
     term_number: number;
     start_date: string;
     end_date: string;
-    school_fee: string | number | null;
 }
 
 const allSelectableTerms = computed<SelectableBatchTerm[]>(() => {
@@ -196,7 +195,6 @@ const allSelectableTerms = computed<SelectableBatchTerm[]>(() => {
                 term_number: term.term_number ?? 1,
                 start_date: term.start_date ?? '',
                 end_date: term.end_date ?? '',
-                school_fee: term.school_fee ?? null,
             });
         }
     }
@@ -309,7 +307,7 @@ const handleGeneratePdf = async () => {
                       name: selectedNextTerm.value.name,
                       session_name: selectedNextTerm.value.session_name,
                       start_date: selectedNextTerm.value.start_date,
-                      school_fee: selectedNextTerm.value.school_fee,
+                      school_fee: batchData.value.class_school_fee ?? null,
                   }
                 : null,
             fontPairing: fontPairing.value,
@@ -808,13 +806,16 @@ const handleGeneratePdf = async () => {
                                     <span class="text-muted-foreground">Next Term Begins:</span>
                                     <strong class="font-semibold">{{ formatTermDate(selectedNextTerm.start_date) }}</strong>
                                 </div>
-                                <div v-if="formatBatchSchoolFee(selectedNextTerm.school_fee)" class="flex items-center gap-1.5 text-foreground">
+                                <div class="flex items-center gap-1.5 text-foreground">
                                     <Banknote class="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                     <span class="text-muted-foreground">School Fee:</span>
-                                    <strong class="font-semibold text-emerald-700 dark:text-emerald-400">{{ formatBatchSchoolFee(selectedNextTerm.school_fee) }}</strong>
-                                </div>
-                                <div v-else class="text-muted-foreground italic">
-                                    No school fee set — fee field omitted
+                                    <strong
+                                        v-if="formatBatchSchoolFee(batchData.class_school_fee)"
+                                        class="font-semibold text-emerald-700 dark:text-emerald-400"
+                                    >
+                                        {{ formatBatchSchoolFee(batchData.class_school_fee) }}
+                                    </strong>
+                                    <span v-else class="font-medium text-muted-foreground">—</span>
                                 </div>
                             </div>
                         </div>

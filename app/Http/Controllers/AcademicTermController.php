@@ -16,7 +16,7 @@ class AcademicTermController extends Controller
      */
     public function store(StoreAcademicTermRequest $request): RedirectResponse
     {
-        /** @var array{academic_session_id: int, name: string, term_number: int, start_date: string, end_date: string, school_fee?: float|int|string|null, is_current?: bool} $validated */
+        /** @var array{academic_session_id: int, name: string, term_number: int, start_date: string, end_date: string, is_current?: bool} $validated */
         $validated = $request->validated();
 
         $isCurrent = $validated['is_current'] ?? false;
@@ -28,7 +28,6 @@ class AcademicTermController extends Controller
                 'term_number' => $validated['term_number'],
                 'start_date' => $validated['start_date'],
                 'end_date' => $validated['end_date'],
-                'school_fee' => $validated['school_fee'] ?? null,
                 'is_current' => false,
             ]);
 
@@ -45,7 +44,7 @@ class AcademicTermController extends Controller
      */
     public function update(UpdateAcademicTermRequest $request, AcademicTerm $term): RedirectResponse
     {
-        /** @var array{name: string, term_number: int, start_date: string, end_date: string, school_fee?: float|int|string|null} $validated */
+        /** @var array{name: string, term_number: int, start_date: string, end_date: string} $validated */
         $validated = $request->validated();
 
         $term->update($validated);

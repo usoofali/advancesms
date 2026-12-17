@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Models\AcademicSession;
 use App\Models\AcademicTerm;
 use App\Models\DailyAttendance;
+use App\Models\EducationalStage;
 use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\SchoolClass;
@@ -386,7 +387,6 @@ class ReportCardTest extends TestCase
             'term_number' => 1,
             'start_date' => '2035-09-08',
             'end_date' => '2035-12-12',
-            'school_fee' => null,
             'is_current' => false,
         ]);
 
@@ -396,7 +396,6 @@ class ReportCardTest extends TestCase
             'term_number' => 2,
             'start_date' => '2036-01-12',
             'end_date' => '2036-04-03',
-            'school_fee' => '45000.00',
             'is_current' => false,
         ]);
 
@@ -406,7 +405,6 @@ class ReportCardTest extends TestCase
             'term_number' => 3,
             'start_date' => '2036-04-27',
             'end_date' => '2036-07-24',
-            'school_fee' => null,
             'is_current' => false,
         ]);
 
@@ -423,11 +421,11 @@ class ReportCardTest extends TestCase
             'term_number' => 1,
             'start_date' => '2036-09-07',
             'end_date' => '2036-12-11',
-            'school_fee' => '50000.00',
             'is_current' => false,
         ]);
 
         $class = SchoolClass::firstOrFail();
+        EducationalStage::where('slug', $class->stage)->update(['school_fee' => '45000.00']);
         $section = Section::where('class_id', $class->id)->firstOrFail();
         $studentUser = User::factory()->create(['name' => 'Next Term Test Student', 'gender' => 'male']);
         $student = Student::create([
@@ -444,12 +442,13 @@ class ReportCardTest extends TestCase
             'status' => EnrollmentStatus::ACTIVE,
         ]);
 
-        // First Term should auto-resolve Second Term (with school_fee)
+        // First Term should auto-resolve Second Term and include class stage school_fee
         $this->actingAs($admin)
             ->get(route('academic.report-cards.show', ['enrollment' => $enrollment, 'term_id' => $firstTerm->id]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('defaultNextTermId', $secondTerm->id)
+                ->where('enrollment.class_school_fee', '45000.00')
                 ->where('term.start_date', '2035-09-08')
                 ->where('school.currency_symbol', SchoolSetting::current()->currency_symbol ?: '₦')
                 ->has('availableTerms')

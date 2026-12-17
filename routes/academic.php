@@ -7,6 +7,7 @@ use App\Http\Controllers\BroadsheetController;
 use App\Http\Controllers\ClassSubjectController;
 use App\Http\Controllers\DailyAttendanceController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\EducationalStageController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\ReportCardController;
@@ -36,6 +37,11 @@ Route::middleware(['auth'])->prefix('academic')->name('academic.')->group(functi
     Route::post('classes', [SchoolClassController::class, 'store'])->name('classes.store');
     Route::put('classes/{class}', [SchoolClassController::class, 'update'])->name('classes.update');
     Route::delete('classes/{class}', [SchoolClassController::class, 'destroy'])->name('classes.destroy');
+
+    // Educational Stages
+    Route::post('educational-stages', [EducationalStageController::class, 'store'])->name('educational-stages.store');
+    Route::put('educational-stages/{educationalStage}', [EducationalStageController::class, 'update'])->name('educational-stages.update');
+    Route::delete('educational-stages/{educationalStage}', [EducationalStageController::class, 'destroy'])->name('educational-stages.destroy');
 
     // Class Sections
     Route::post('sections', [SectionController::class, 'store'])->name('sections.store');

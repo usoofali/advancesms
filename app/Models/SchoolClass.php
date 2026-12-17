@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
-use App\Enums\EducationalStage;
+use App\Enums\EducationalStage as EducationalStageEnum;
 use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $level_order
  * @property string $stage
  * @property-read string $stage_label
+ * @property-read EducationalStage|null $educationalStage
  * @property-read Collection<int, Section> $sections
  * @property-read Collection<int, Subject> $subjects
  * @property-read Collection<int, Enrollment> $enrollments
@@ -58,8 +60,22 @@ class SchoolClass extends Model
     protected function stageLabel(): Attribute
     {
         return Attribute::make(
-            get: fn () => EducationalStage::formatLabel((string) $this->stage)
+            get: function (): string {
+                if ($this->relationLoaded('educationalStage') && $this->educationalStage) {
+                    return $this->educationalStage->name;
+                }
+
+                return EducationalStageEnum::formatLabel((string) $this->stage);
+            }
         );
+    }
+
+    /**
+     * @return BelongsTo<EducationalStage, $this>
+     */
+    public function educationalStage(): BelongsTo
+    {
+        return $this->belongsTo(EducationalStage::class, 'stage', 'slug');
     }
 
     /**

@@ -43,7 +43,7 @@ class ReportCardController extends Controller
 
         // Sessions & Terms
         $sessions = AcademicSession::query()
-            ->with(['terms:id,academic_session_id,name,term_number,start_date,end_date,school_fee,is_current'])
+            ->with(['terms:id,academic_session_id,name,term_number,start_date,end_date,is_current'])
             ->orderByDesc('start_date')
             ->get(['id', 'name', 'start_date', 'end_date', 'is_current']);
 
@@ -59,7 +59,10 @@ class ReportCardController extends Controller
 
         // Classes & Sections
         $classes = SchoolClass::query()
-            ->with(['sections:id,class_id,name,capacity'])
+            ->with([
+                'sections:id,class_id,name,capacity',
+                'educationalStage:id,name,slug,school_fee',
+            ])
             ->orderBy('level_order')
             ->get(['id', 'name', 'stage', 'level_order']);
 
@@ -164,6 +167,7 @@ class ReportCardController extends Controller
             'student.user:id,name,gender,avatar',
             'student.guardian.user:id,name,phone',
             'schoolClass:id,name,stage',
+            'schoolClass.educationalStage:id,name,slug,school_fee',
             'section:id,name',
             'academicSession:id,name',
         ]);
@@ -182,7 +186,7 @@ class ReportCardController extends Controller
             ->with('academicSession:id,name')
             ->orderBy('start_date')
             ->orderBy('term_number')
-            ->get(['id', 'academic_session_id', 'name', 'term_number', 'start_date', 'end_date', 'school_fee', 'is_current']);
+            ->get(['id', 'academic_session_id', 'name', 'term_number', 'start_date', 'end_date', 'is_current']);
 
         $resolvedNextTerm = $this->resolveNextTerm($term, $allTerms);
         $requestedNextTermId = $request->query('next_term_id');
@@ -204,7 +208,6 @@ class ReportCardController extends Controller
             'term_number' => $item->term_number,
             'start_date' => $item->start_date->toDateString(),
             'end_date' => $item->end_date->toDateString(),
-            'school_fee' => $item->school_fee,
         ])->values()->all();
 
         // Exam Milestone
@@ -397,6 +400,7 @@ class ReportCardController extends Controller
                 ],
                 'class_name' => $enrollment->schoolClass->name,
                 'class_stage' => $enrollment->schoolClass->stage,
+                'class_school_fee' => $enrollment->schoolClass->educationalStage?->school_fee,
                 'section_name' => $enrollment->section->name,
                 'session_name' => $enrollment->academicSession->name,
             ],
@@ -495,7 +499,7 @@ class ReportCardController extends Controller
 
         $session = AcademicSession::find($sessionId);
         $term = AcademicTerm::find($termId);
-        $class = SchoolClass::find($classId);
+        $class = SchoolClass::with('educationalStage:id,name,slug,school_fee')->find($classId);
         $section = Section::find($sectionId);
 
         if (! $session || ! $term || ! $class || ! $section) {
@@ -722,19 +726,19 @@ class ReportCardController extends Controller
             ->with('academicSession:id,name')
             ->orderBy('start_date')
             ->orderBy('term_number')
-            ->get(['id', 'academic_session_id', 'name', 'term_number', 'start_date', 'end_date', 'school_fee', 'is_current']);
+            ->get(['id', 'academic_session_id', 'name', 'term_number', 'start_date', 'end_date', 'is_current']);
 
         $defaultNextTerm = $this->resolveNextTerm($term, $allTerms);
 
         return response()->json([
             'session_name' => $session->name,
             'term_name' => $term->name,
+            'class_school_fee' => $class->educationalStage?->school_fee,
             'default_next_term' => $defaultNextTerm ? [
                 'id' => $defaultNextTerm->id,
                 'name' => $defaultNextTerm->name,
                 'session_name' => $defaultNextTerm->academicSession->name,
                 'start_date' => $defaultNextTerm->start_date->toDateString(),
-                'school_fee' => $defaultNextTerm->school_fee,
             ] : null,
             'class_name' => $class->name,
             'section_name' => $section->name,

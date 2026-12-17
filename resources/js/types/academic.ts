@@ -5,7 +5,6 @@ export interface AcademicTerm {
     term_number: number;
     start_date: string;
     end_date: string;
-    school_fee?: string | number | null;
     is_current: boolean;
     created_at?: string;
     updated_at?: string;
@@ -38,6 +37,15 @@ export type SecondaryStageValue = string;
 export interface StageOption {
     value: string;
     label: string;
+}
+
+export interface EducationalStageItem {
+    id: number;
+    name: string;
+    slug: string;
+    school_fee: string | number | null;
+    sort_order: number;
+    classes_count?: number;
 }
 
 export interface Section {
@@ -89,6 +97,7 @@ export interface SchoolClass {
     level_order: number;
     stage: string;
     stage_label?: string;
+    educational_stage?: EducationalStageItem | null;
     sections?: Section[];
     subjects?: Subject[];
     enrollments_count?: number;

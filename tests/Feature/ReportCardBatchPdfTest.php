@@ -6,6 +6,7 @@ use App\Enums\EnrollmentStatus;
 use App\Enums\UserRole;
 use App\Models\AcademicSession;
 use App\Models\AcademicTerm;
+use App\Models\EducationalStage;
 use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\SchoolClass;
@@ -214,7 +215,6 @@ class ReportCardBatchPdfTest extends TestCase
             'term_number' => 1,
             'start_date' => '2038-09-06',
             'end_date' => '2038-12-10',
-            'school_fee' => null,
             'is_current' => false,
         ]);
 
@@ -224,11 +224,11 @@ class ReportCardBatchPdfTest extends TestCase
             'term_number' => 2,
             'start_date' => '2039-01-10',
             'end_date' => '2039-04-01',
-            'school_fee' => '32500.00',
             'is_current' => false,
         ]);
 
         $class = SchoolClass::firstOrFail();
+        EducationalStage::where('slug', $class->stage)->update(['school_fee' => '32500.00']);
         $section = Section::where('class_id', $class->id)->firstOrFail();
 
         $response = $this->actingAs($admin)->getJson(route('academic.report-cards.batch-data', [
@@ -241,7 +241,7 @@ class ReportCardBatchPdfTest extends TestCase
         $response->assertOk();
         $this->assertSame($secondTerm->id, $response->json('default_next_term.id'));
         $this->assertSame('2039-01-10', $response->json('default_next_term.start_date'));
-        $this->assertSame('32500.00', $response->json('default_next_term.school_fee'));
+        $this->assertSame('32500.00', $response->json('class_school_fee'));
         $this->assertSame(SchoolSetting::current()->currency_symbol ?: '₦', $response->json('school.currency_symbol'));
 
         // When no subsequent term exists, default_next_term is null

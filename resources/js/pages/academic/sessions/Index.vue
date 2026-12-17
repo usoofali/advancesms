@@ -2,7 +2,6 @@
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import {
     AlertTriangle,
-    Banknote,
     Calendar,
     CalendarCheck,
     CalendarClock,
@@ -93,26 +92,6 @@ const formatDate = (dateStr: string | null | undefined): string => {
     }
 };
 
-const currencySymbol = computed(
-    () => (page.props.school as { currency_symbol?: string } | null)?.currency_symbol || '₦',
-);
-
-const formatSchoolFee = (fee: string | number | null | undefined): string | null => {
-    if (fee === null || fee === undefined || fee === '') {
-        return null;
-    }
-
-    const numericFee = Number(fee);
-    if (Number.isNaN(numericFee)) {
-        return null;
-    }
-
-    return `${currencySymbol.value}${numericFee.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    })}`;
-};
-
 // =========================================================================
 // MODAL STATES
 // =========================================================================
@@ -184,7 +163,6 @@ const termForm = useForm({
     term_number: 1,
     start_date: '',
     end_date: '',
-    school_fee: '' as string | number,
     is_current: false,
 });
 
@@ -206,7 +184,6 @@ const openCreateTermModal = (session: AcademicSession) => {
     termForm.name = nextNum === 1 ? 'First Term' : nextNum === 2 ? 'Second Term' : 'Third Term';
     termForm.start_date = session.start_date.substring(0, 10);
     termForm.end_date = session.end_date.substring(0, 10);
-    termForm.school_fee = '';
     termForm.is_current = false;
     isTermModalOpen.value = true;
 };
@@ -221,7 +198,6 @@ const openEditTermModal = (term: AcademicTerm, session: AcademicSession) => {
     termForm.term_number = term.term_number;
     termForm.start_date = term.start_date.substring(0, 10);
     termForm.end_date = term.end_date.substring(0, 10);
-    termForm.school_fee = term.school_fee ?? '';
     termForm.is_current = term.is_current;
     isTermModalOpen.value = true;
 };
@@ -616,13 +592,6 @@ const executeDelete = () => {
                                         <CalendarDays class="size-3 text-muted-foreground/70 shrink-0" />
                                         <span>{{ formatDate(term.start_date) }} &mdash; {{ formatDate(term.end_date) }}</span>
                                     </div>
-                                    <div
-                                        v-if="formatSchoolFee(term.school_fee)"
-                                        class="mt-1.5 text-xs font-medium text-foreground/90 flex items-center gap-1"
-                                    >
-                                        <Banknote class="size-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                        <span>School Fee: {{ formatSchoolFee(term.school_fee) }}</span>
-                                    </div>
                                 </div>
 
                                 <!-- Term Actions -->
@@ -892,22 +861,6 @@ const executeDelete = () => {
                             />
                             <InputError :message="termForm.errors.end_date" />
                         </div>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <Label for="term_school_fee">
-                            School Fee ({{ currencySymbol }})
-                            <span class="text-xs font-normal text-muted-foreground">(Optional)</span>
-                        </Label>
-                        <Input
-                            id="term_school_fee"
-                            v-model="termForm.school_fee"
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            placeholder="e.g. 25000.00"
-                        />
-                        <InputError :message="termForm.errors.school_fee" />
                     </div>
 
                     <div v-if="!editingTerm" class="pt-2">

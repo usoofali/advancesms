@@ -87,12 +87,13 @@ export interface NextTermInfo {
     name: string;
     session_name?: string;
     start_date: string;
-    school_fee: string | number | null;
+    school_fee?: string | number | null;
 }
 
 export interface BatchReportCardData {
     session_name: string;
     term_name: string;
+    class_school_fee?: string | number | null;
     default_next_term?: NextTermInfo | null;
     class_name: string;
     section_name: string;
@@ -240,7 +241,7 @@ export async function generateClassBatchReportPdf(
     const resolvedNextTerm = options.nextTerm !== undefined ? options.nextTerm : (data.default_next_term ?? null);
     const nextTermDateLabel = resolvedNextTerm ? formatPdfDate(resolvedNextTerm.start_date) : null;
     const nextTermFeeLabel = resolvedNextTerm
-        ? formatPdfCurrency(resolvedNextTerm.school_fee, data.school.currency_symbol)
+        ? formatPdfCurrency(resolvedNextTerm.school_fee ?? data.class_school_fee, data.school.currency_symbol)
         : null;
 
     options.onProgress?.({
@@ -725,22 +726,19 @@ export async function generateClassBatchReportPdf(
                             },
                         ],
                     },
-                ];
-
-                if (nextTermFeeLabel) {
-                    nextTermCells.push({
+                    {
                         stack: [
                             { text: 'NEXT TERM SCHOOL FEE', fontSize: 7, bold: true, color: '#64748b' },
                             {
-                                text: nextTermFeeLabel,
+                                text: nextTermFeeLabel || '—',
                                 fontSize: 8.5,
                                 bold: true,
-                                color: '#0f172a',
+                                color: nextTermFeeLabel ? '#0f172a' : '#64748b',
                                 margin: [0, 1, 0, 0],
                             },
                         ],
-                    });
-                }
+                    },
+                ];
 
                 pdfContent.push({
                     table: {
@@ -953,18 +951,15 @@ export async function generateClassBatchReportPdf(
                         ],
                         fontSize: 9,
                     },
-                ];
-
-                if (nextTermFeeLabel) {
-                    nextTermCols.push({
+                    {
                         text: [
                             { text: 'NEXT TERM SCHOOL FEE: ', bold: true, color: '#334155' },
-                            { text: nextTermFeeLabel, bold: true, color: '#0f172a' },
+                            { text: nextTermFeeLabel || '—', bold: true, color: nextTermFeeLabel ? '#0f172a' : '#64748b' },
                         ],
                         fontSize: 9,
                         alignment: 'right',
-                    });
-                }
+                    },
+                ];
 
                 pdfContent.push({
                     columns: nextTermCols,

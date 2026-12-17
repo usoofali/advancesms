@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\EducationalStage;
 use App\Enums\UserRole;
+use App\Models\AcademicSession;
 use App\Models\Department;
+use App\Models\EducationalStage as EducationalStageModel;
 use App\Models\Enrollment;
 use App\Models\SchoolClass;
 use App\Models\Section;
@@ -366,5 +368,117 @@ class AcademicStructureTest extends TestCase
 
         $this->assertEquals(1, $creche->level_order);
         $this->assertEquals($originalLowestOrder + 1, $lowestClass->level_order);
+    }
+
+    public function test_classes_page_counts_enrollments_for_current_session_only(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+
+        $currentSession = AcademicSession::current();
+        $this->assertNotNull($currentSession);
+
+        $previousSession = AcademicSession::create([
+            'name' => '2020/2021',
+            'start_date' => '2020-09-01',
+            'end_date' => '2021-07-31',
+            'is_current' => false,
+        ]);
+
+        $class = SchoolClass::create([
+            'name' => 'Test Scope Class',
+            'stage' => EducationalStage::NURSERY->value,
+            'level_order' => 99,
+        ]);
+
+        $section = Section::create([
+            'class_id' => $class->id,
+            'name' => 'A',
+            'capacity' => 50,
+        ]);
+
+        $student1 = Student::create([
+            'user_id' => User::factory()->create()->id,
+            'admission_number' => 'ADM-SCOPE-01',
+            'admission_date' => now()->toDateString(),
+        ]);
+
+        $student2 = Student::create([
+            'user_id' => User::factory()->create()->id,
+            'admission_number' => 'ADM-SCOPE-02',
+            'admission_date' => now()->toDateString(),
+        ]);
+
+        // 1 enrollment in previous (inactive) session, 1 enrollment in current session
+        Enrollment::create([
+            'student_id' => $student1->id,
+            'academic_session_id' => $previousSession->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'status' => 'active',
+        ]);
+
+        Enrollment::create([
+            'student_id' => $student2->id,
+            'academic_session_id' => $currentSession->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('academic.classes.index'));
+
+        $response->assertOk();
+        $response->assertInertia(function ($page) use ($class, $section) {
+            $classes = collect($page->toArray()['props']['classes']);
+            $matchedClass = $classes->firstWhere('id', $class->id);
+            $this->assertNotNull($matchedClass);
+            $this->assertSame(1, $matchedClass['enrollments_count']);
+
+            $matchedSection = collect($matchedClass['sections'])->firstWhere('id', $section->id);
+            $this->assertNotNull($matchedSection);
+            $this->assertSame(1, $matchedSection['enrollments_count']);
+        });
+    }
+
+    public function test_authorized_user_can_manage_educational_stages_and_school_fees(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+
+        // Create a new custom stage with school_fee
+        $createResponse = $this->actingAs($admin)->post(route('academic.educational-stages.store'), [
+            'name' => 'Islamiyya / Tahfeez',
+            'school_fee' => '25000.00',
+        ]);
+
+        $createResponse->assertRedirect();
+        $stage = EducationalStageModel::where('slug', 'islamiyya_tahfeez')->firstOrFail();
+        $this->assertSame('25000.00', $stage->school_fee);
+
+        // Update stage name and clear school_fee to null
+        $updateResponse = $this->actingAs($admin)->put(route('academic.educational-stages.update', $stage), [
+            'name' => 'Tahfeez Section',
+            'school_fee' => null,
+        ]);
+
+        $updateResponse->assertRedirect();
+        $this->assertSame('Tahfeez Section', $stage->fresh()->name);
+        $this->assertNull($stage->fresh()->school_fee);
+
+        // Assigning a class prevents deleting the stage
+        SchoolClass::create([
+            'name' => 'Tahfeez 1',
+            'stage' => $stage->slug,
+            'level_order' => 50,
+        ]);
+
+        $blockedDelete = $this->actingAs($admin)->delete(route('academic.educational-stages.destroy', $stage));
+        $blockedDelete->assertSessionHasErrors(['error']);
+        $this->assertDatabaseHas('educational_stages', ['id' => $stage->id]);
+
+        // Removing the class allows deleting the stage
+        SchoolClass::where('stage', $stage->slug)->delete();
+        $deleteResponse = $this->actingAs($admin)->delete(route('academic.educational-stages.destroy', $stage));
+        $deleteResponse->assertRedirect();
+        $this->assertDatabaseMissing('educational_stages', ['id' => $stage->id]);
     }
 }

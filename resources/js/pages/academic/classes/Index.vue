@@ -2,6 +2,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import {
     AlertTriangle,
+    Banknote,
     BookOpen,
     Building2,
     CheckCircle2,
@@ -12,6 +13,7 @@ import {
     Layers,
     Library,
     Plus,
+    Settings2,
     Trash2,
     Users,
 } from '@lucide/vue';
@@ -41,14 +43,17 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { destroy as destroyClass, index as academicClassesIndex, store as storeClass, update as updateClass } from '@/routes/academic/classes';
 import { index as academicDepartmentsIndex } from '@/routes/academic/departments';
+import { destroy as destroyStage, store as storeStage, update as updateStage } from '@/routes/academic/educational-stages';
 import { destroy as destroySection, store as storeSection, update as updateSection } from '@/routes/academic/sections';
 import { index as academicSubjectsIndex } from '@/routes/academic/subjects';
-import type { ClassStats, SchoolClass, Section, StageOption } from '@/types/academic';
+import type { ClassStats, EducationalStageItem, SchoolClass, Section, StageOption } from '@/types/academic';
 
 interface Props {
     classes: SchoolClass[];
     stats: ClassStats;
     stages: StageOption[];
+    educationalStages: EducationalStageItem[];
+    currencySymbol?: string;
 }
 
 const props = defineProps<Props>();
@@ -78,6 +83,106 @@ const canDeleteClass = computed(() => isSuperAdmin.value || userPermissions.valu
 const canCreateSection = computed(() => isSuperAdmin.value || userPermissions.value.includes('sections.create'));
 const canUpdateSection = computed(() => isSuperAdmin.value || userPermissions.value.includes('sections.update'));
 const canDeleteSection = computed(() => isSuperAdmin.value || userPermissions.value.includes('sections.delete'));
+
+const resolvedCurrencySymbol = computed(() => props.currencySymbol || '₦');
+
+const formatStageFee = (fee: string | number | null | undefined): string | null => {
+    if (fee === null || fee === undefined || fee === '') {
+        return null;
+    }
+
+    const numericFee = Number(fee);
+    if (Number.isNaN(numericFee)) {
+        return null;
+    }
+
+    return `${resolvedCurrencySymbol.value}${numericFee.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
+};
+
+// =========================================================================
+// MANAGE EDUCATIONAL STAGES MODAL
+// =========================================================================
+const isStagesModalOpen = ref(false);
+const editingStage = ref<EducationalStageItem | null>(null);
+
+const stageForm = useForm({
+    name: '',
+    school_fee: '' as string | number,
+});
+
+const deleteStageForm = useForm({});
+
+const openStagesModal = () => {
+    editingStage.value = null;
+    stageForm.reset();
+    stageForm.clearErrors();
+    isStagesModalOpen.value = true;
+};
+
+const startEditStage = (stage: EducationalStageItem) => {
+    editingStage.value = stage;
+    stageForm.clearErrors();
+    stageForm.name = stage.name;
+    stageForm.school_fee = stage.school_fee ?? '';
+};
+
+const cancelEditStage = () => {
+    editingStage.value = null;
+    stageForm.reset();
+    stageForm.clearErrors();
+};
+
+const submitStageForm = () => {
+    if (editingStage.value) {
+        stageForm.put(updateStage.url({ educationalStage: editingStage.value.id }), {
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success(`Educational stage '${stageForm.name}' updated.`);
+                cancelEditStage();
+            },
+            onError: (errors) => {
+                const firstError = Object.values(errors)[0];
+                if (firstError) toast.error(firstError);
+            },
+        });
+    } else {
+        stageForm.post(storeStage.url(), {
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success(`Educational stage '${stageForm.name}' created.`);
+                stageForm.reset();
+            },
+            onError: (errors) => {
+                const firstError = Object.values(errors)[0];
+                if (firstError) toast.error(firstError);
+            },
+        });
+    }
+};
+
+const handleDeleteStage = (stage: EducationalStageItem) => {
+    if ((stage.classes_count ?? 0) > 0) {
+        toast.error(`Cannot delete '${stage.name}' while classes are assigned to it.`);
+        return;
+    }
+
+    deleteStageForm.delete(destroyStage.url({ educationalStage: stage.id }), {
+        preserveScroll: true,
+        onSuccess: () => {
+            if (editingStage.value?.id === stage.id) {
+                cancelEditStage();
+            }
+            toast.success(`Educational stage '${stage.name}' deleted.`);
+        },
+        onError: (errors) => {
+            const firstError = Object.values(errors)[0];
+            if (firstError) toast.error(firstError);
+        },
+    });
+};
 
 // Active stage filter
 const selectedStageFilter = ref<string>('all');
@@ -199,10 +304,13 @@ const openCreateClassModal = () => {
     editingClass.value = null;
     classForm.reset();
     classForm.clearErrors();
-    selectedStagePreset.value = 'primary';
+    const defaultSlug = props.educationalStages.find((s) => s.slug === 'primary')?.slug
+        ?? props.educationalStages[0]?.slug
+        ?? 'primary';
+    selectedStagePreset.value = defaultSlug;
     customStageName.value = '';
     classForm.name = '';
-    classForm.stage = 'primary';
+    classForm.stage = defaultSlug;
     if (availableRelativeClasses.value.length > 0) {
         classForm.position_mode = 'after';
         classForm.relative_class_id = availableRelativeClasses.value[availableRelativeClasses.value.length - 1].id;
@@ -227,9 +335,9 @@ const openEditClassModal = (cls: SchoolClass) => {
     classForm.relative_class_id = null;
     classForm.create_sections = false;
 
-    // Check if stage is in presets
-    const standardPresets = ['kindergarten', 'nursery', 'primary', 'junior_secondary', 'senior_secondary'];
-    if (standardPresets.includes(cls.stage)) {
+    // Check if stage exists in configured educational stages
+    const knownSlugs = props.educationalStages.map((s) => s.slug);
+    if (knownSlugs.includes(cls.stage)) {
         selectedStagePreset.value = cls.stage;
         customStageName.value = '';
     } else {
@@ -409,11 +517,21 @@ const confirmDelete = () => {
                 </p>
             </div>
 
-            <div class="flex items-center gap-2 w-full sm:w-auto">
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <Button
+                    v-if="canCreateClass || canUpdateClass"
+                    variant="outline"
+                    @click="openStagesModal"
+                    class="gap-2 flex-1 sm:flex-none"
+                >
+                    <Settings2 class="size-4" />
+                    <span>Manage Stages</span>
+                </Button>
+
                 <Button
                     v-if="canCreateClass"
                     @click="openCreateClassModal"
-                    class="gap-2 w-full sm:w-auto"
+                    class="gap-2 flex-1 sm:flex-none"
                 >
                     <Plus class="size-4" />
                     <span>Add Class</span>
@@ -529,6 +647,14 @@ const confirmDelete = () => {
                                         class="text-xs font-normal"
                                     >
                                         {{ cls.stage_label || cls.stage.replace(/_/g, ' ') }}
+                                    </Badge>
+                                    <Badge
+                                        v-if="formatStageFee(cls.educational_stage?.school_fee)"
+                                        variant="outline"
+                                        class="text-xs font-medium border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400 gap-1"
+                                    >
+                                        <Banknote class="size-3" />
+                                        <span>{{ formatStageFee(cls.educational_stage?.school_fee) }}</span>
                                     </Badge>
                                 </div>
                                 <CardDescription class="text-xs mt-0.5 flex items-center gap-3 text-muted-foreground flex-wrap">
@@ -714,18 +840,30 @@ const confirmDelete = () => {
 
                     <!-- Educational Stage Preset Selection -->
                     <div class="space-y-1.5">
-                        <Label for="stage-preset">Educational Stage *</Label>
+                        <div class="flex items-center justify-between gap-2">
+                            <Label for="stage-preset">Educational Stage *</Label>
+                            <button
+                                v-if="canCreateClass || canUpdateClass"
+                                type="button"
+                                class="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                                @click="isClassModalOpen = false; openStagesModal();"
+                            >
+                                Manage stages &amp; fees
+                            </button>
+                        </div>
                         <select
                             id="stage-preset"
                             v-model="selectedStagePreset"
                             @change="onStagePresetChange(selectedStagePreset)"
                             class="w-full h-9 px-3 py-1 text-sm bg-background border border-input rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                         >
-                            <option value="kindergarten">Kindergarten / Pre-School</option>
-                            <option value="nursery">Nursery / Creche</option>
-                            <option value="primary">Primary School</option>
-                            <option value="junior_secondary">Junior Secondary (JSS)</option>
-                            <option value="senior_secondary">Senior Secondary (SS)</option>
+                            <option
+                                v-for="stage in educationalStages"
+                                :key="stage.id"
+                                :value="stage.slug"
+                            >
+                                {{ stage.name }}{{ formatStageFee(stage.school_fee) ? ` — ${formatStageFee(stage.school_fee)}` : '' }}
+                            </option>
                             <option value="custom">Custom Educational Stage...</option>
                         </select>
                         <InputError :message="classForm.errors.stage" />
@@ -951,6 +1089,169 @@ const confirmDelete = () => {
                         </Button>
                     </DialogFooter>
                 </form>
+            </DialogScrollContent>
+        </Dialog>
+
+        <!-- ================================================================= -->
+        <!-- MANAGE EDUCATIONAL STAGES & SCHOOL FEES MODAL -->
+        <!-- ================================================================= -->
+        <Dialog :open="isStagesModalOpen" @update:open="(val) => { isStagesModalOpen = val; if (!val) cancelEditStage(); }">
+            <DialogScrollContent class="sm:max-w-xl">
+                <DialogHeader>
+                    <DialogTitle class="flex items-center gap-2">
+                        <Settings2 class="size-5 text-primary" />
+                        <span>Manage Educational Stages &amp; School Fees</span>
+                    </DialogTitle>
+                    <DialogDescription>
+                        Configure your school's educational stages and set the default terminal school fee for each stage. Report cards automatically pull the fee for each student's stage.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div class="space-y-5 py-2">
+                    <!-- Add / Edit Stage Form -->
+                    <form
+                        v-if="canCreateClass || (editingStage && canUpdateClass)"
+                        @submit.prevent="submitStageForm"
+                        class="rounded-xl border border-border bg-muted/25 p-4 space-y-3"
+                    >
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-foreground">
+                                {{ editingStage ? `Edit Stage: ${editingStage.name}` : 'Add New Educational Stage' }}
+                            </span>
+                            <Button
+                                v-if="editingStage"
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                class="h-6 px-2 text-xs text-muted-foreground"
+                                @click="cancelEditStage"
+                            >
+                                Cancel Edit
+                            </Button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="space-y-1.5">
+                                <Label for="stage-name-input" class="text-xs">Stage Name *</Label>
+                                <Input
+                                    id="stage-name-input"
+                                    v-model="stageForm.name"
+                                    placeholder="e.g. Nursery / Creche"
+                                    required
+                                />
+                                <InputError :message="stageForm.errors.name" />
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <Label for="stage-fee-input" class="text-xs">
+                                    School Fee ({{ resolvedCurrencySymbol }})
+                                    <span class="font-normal text-muted-foreground">(Optional)</span>
+                                </Label>
+                                <Input
+                                    id="stage-fee-input"
+                                    v-model="stageForm.school_fee"
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="e.g. 25000.00"
+                                />
+                                <InputError :message="stageForm.errors.school_fee" />
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <Button
+                                type="submit"
+                                size="sm"
+                                :disabled="stageForm.processing"
+                                class="gap-1.5"
+                            >
+                                <Spinner v-if="stageForm.processing" class="size-3.5" />
+                                <Plus v-else-if="!editingStage" class="size-3.5" />
+                                <CheckCircle2 v-else class="size-3.5" />
+                                <span>{{ editingStage ? 'Save Changes' : 'Add Stage' }}</span>
+                            </Button>
+                        </div>
+                    </form>
+
+                    <!-- Existing Stages List -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs text-muted-foreground font-medium">
+                            <span>Configured Stages ({{ educationalStages.length }})</span>
+                            <span>School Fee</span>
+                        </div>
+
+                        <div class="divide-y divide-border rounded-xl border border-border overflow-hidden bg-card">
+                            <div
+                                v-for="stage in educationalStages"
+                                :key="stage.id"
+                                class="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors"
+                                :class="editingStage?.id === stage.id ? 'bg-primary/5' : 'hover:bg-muted/20'"
+                            >
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-semibold text-sm text-foreground truncate">
+                                            {{ stage.name }}
+                                        </span>
+                                        <Badge variant="secondary" class="text-[10px] font-normal">
+                                            {{ stage.classes_count ?? 0 }} {{ (stage.classes_count ?? 0) === 1 ? 'class' : 'classes' }}
+                                        </Badge>
+                                    </div>
+                                    <div class="text-[11px] font-mono text-muted-foreground">
+                                        {{ stage.slug }}
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span
+                                        v-if="formatStageFee(stage.school_fee)"
+                                        class="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md"
+                                    >
+                                        {{ formatStageFee(stage.school_fee) }}
+                                    </span>
+                                    <span v-else class="text-xs text-muted-foreground italic">
+                                        Not set
+                                    </span>
+
+                                    <Button
+                                        v-if="canUpdateClass"
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        class="size-7 text-muted-foreground hover:text-foreground"
+                                        title="Edit Stage & Fee"
+                                        @click="startEditStage(stage)"
+                                    >
+                                        <Edit2 class="size-3.5" />
+                                    </Button>
+
+                                    <Button
+                                        v-if="canDeleteClass"
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        class="size-7 text-muted-foreground hover:text-destructive"
+                                        :disabled="(stage.classes_count ?? 0) > 0 || deleteStageForm.processing"
+                                        :title="(stage.classes_count ?? 0) > 0 ? 'Cannot delete stage assigned to classes' : 'Delete Stage'"
+                                        @click="handleDeleteStage(stage)"
+                                    >
+                                        <Trash2 class="size-3.5" />
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <DialogFooter class="pt-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="isStagesModalOpen = false"
+                    >
+                        Done
+                    </Button>
+                </DialogFooter>
             </DialogScrollContent>
         </Dialog>
 

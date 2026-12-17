@@ -45,7 +45,6 @@ interface SelectableNextTerm {
     term_number: number;
     start_date: string;
     end_date: string;
-    school_fee: string | number | null;
 }
 
 interface Props {
@@ -66,6 +65,7 @@ interface Props {
         };
         class_name: string;
         class_stage: string | null;
+        class_school_fee?: string | number | null;
         section_name: string;
         session_name: string;
     };
@@ -184,7 +184,7 @@ const formatDate = (dateStr: string | null | undefined): string => {
 };
 
 const formattedNextTermFee = computed<string | null>(() => {
-    const fee = selectedNextTerm.value?.school_fee;
+    const fee = props.enrollment.class_school_fee;
     if (fee === null || fee === undefined || fee === '') {
         return null;
     }
@@ -581,9 +581,13 @@ const isMarkAbsent = (mark: MarkItem): boolean => {
                     <span class="font-bold uppercase tracking-wider text-[8px] text-muted-foreground print:text-neutral-600">Next Term Begins:</span>
                     <span class="font-bold text-foreground print:text-black">{{ formatDate(selectedNextTerm.start_date) }}</span>
                 </div>
-                <div v-if="formattedNextTermFee" class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5">
                     <span class="font-bold uppercase tracking-wider text-[8px] text-muted-foreground print:text-neutral-600">Next Term School Fee:</span>
-                    <span class="font-black text-emerald-700 print:text-black">{{ formattedNextTermFee }}</span>
+                    <span
+                        :class="formattedNextTermFee ? 'font-black text-emerald-700 print:text-black' : 'font-medium text-muted-foreground print:text-black'"
+                    >
+                        {{ formattedNextTermFee || '—' }}
+                    </span>
                 </div>
             </div>
 

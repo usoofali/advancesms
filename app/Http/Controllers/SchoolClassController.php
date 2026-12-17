@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\EducationalStage;
 use App\Http\Requests\StoreSchoolClassRequest;
 use App\Http\Requests\UpdateSchoolClassRequest;
+use App\Models\AcademicSession;
+use App\Models\EducationalStage as EducationalStageModel;
 use App\Models\SchoolClass;
+use App\Models\SchoolSetting;
 use App\Models\Section;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,47 +26,52 @@ class SchoolClassController extends Controller
             abort(403, 'Unauthorized to view academic classes and sections.');
         }
 
+        $currentSessionId = AcademicSession::current()?->id;
+        $enrollmentScope = fn ($query) => $query->when(
+            $currentSessionId !== null,
+            fn ($q) => $q->where('academic_session_id', $currentSessionId)
+        );
+
         $classes = SchoolClass::query()
-            ->with(['sections' => fn ($query) => $query->withCount('enrollments')->orderBy('name')])
-            ->withCount(['enrollments', 'subjects', 'teacherSubjectAssignments'])
+            ->with([
+                'educationalStage:id,name,slug,school_fee,sort_order',
+                'sections' => fn ($query) => $query
+                    ->withCount(['enrollments' => $enrollmentScope])
+                    ->orderBy('name'),
+            ])
+            ->withCount([
+                'enrollments' => $enrollmentScope,
+                'subjects',
+                'teacherSubjectAssignments',
+            ])
             ->orderBy('level_order')
             ->get();
+
+        $educationalStages = EducationalStageModel::query()
+            ->withCount('classes')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'name', 'slug', 'school_fee', 'sort_order']);
+
+        $stages = $educationalStages->map(fn (EducationalStageModel $stage): array => [
+            'value' => $stage->slug,
+            'label' => $stage->name,
+        ])->values()->all();
 
         $stats = [
             'total_classes' => $classes->count(),
             'total_sections' => Section::count(),
-            'total_stages' => $classes->pluck('stage')->unique()->count(),
+            'total_stages' => $educationalStages->count(),
         ];
 
-        // Gather preset stages and any custom stages already created
-        $presetStages = array_map(fn (EducationalStage $stage) => [
-            'value' => $stage->value,
-            'label' => $stage->label(),
-        ], EducationalStage::cases());
-
-        $existingStages = $classes->pluck('stage')->unique();
-        $stagesMap = [];
-        foreach ($presetStages as $preset) {
-            $stagesMap[$preset['value']] = $preset['label'];
-        }
-        foreach ($existingStages as $st) {
-            if (! isset($stagesMap[$st])) {
-                $stagesMap[$st] = EducationalStage::formatLabel($st);
-            }
-        }
-
-        $stages = [];
-        foreach ($stagesMap as $val => $lbl) {
-            $stages[] = [
-                'value' => $val,
-                'label' => $lbl,
-            ];
-        }
+        $currencySymbol = SchoolSetting::current()->currency_symbol ?: '₦';
 
         return Inertia::render('academic/classes/Index', [
             'classes' => $classes,
             'stats' => $stats,
             'stages' => $stages,
+            'educationalStages' => $educationalStages,
+            'currencySymbol' => $currencySymbol,
         ]);
     }
 
@@ -82,6 +89,8 @@ class SchoolClassController extends Controller
         $targetOrder = $this->resolveTargetOrder($validated);
 
         DB::transaction(function () use ($validated, $targetOrder, $createSections, $capacity, $initialSectionsInput) {
+            EducationalStageModel::ensureExistsForSlug($validated['stage']);
+
             SchoolClass::query()
                 ->where('level_order', '>=', $targetOrder)
                 ->increment('level_order');
@@ -123,6 +132,8 @@ class SchoolClassController extends Controller
         $targetOrder = $this->resolveTargetOrder($validated, $class->id);
 
         DB::transaction(function () use ($class, $validated, $targetOrder) {
+            EducationalStageModel::ensureExistsForSlug($validated['stage']);
+
             if ($class->level_order !== $targetOrder) {
                 SchoolClass::query()
                     ->where('id', '!=', $class->id)
