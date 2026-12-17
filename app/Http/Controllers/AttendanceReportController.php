@@ -107,13 +107,13 @@ class AttendanceReportController extends Controller
         if ($selectedClassId === 'all') {
             $totalStudents = Enrollment::query()
                 ->where('academic_session_id', $selectedSessionId)
-                ->where('status', EnrollmentStatus::ACTIVE)
+                ->whereIn('status', EnrollmentStatus::reportable())
                 ->count();
 
             $aggregate = DailyAttendance::query()
                 ->join('enrollments', 'daily_attendances.enrollment_id', '=', 'enrollments.id')
                 ->where('enrollments.academic_session_id', $selectedSessionId)
-                ->where('enrollments.status', EnrollmentStatus::ACTIVE)
+                ->whereIn('enrollments.status', EnrollmentStatus::reportable())
                 ->whereBetween('daily_attendances.attendance_date', [$dateFrom, $dateTo])
                 ->selectRaw("
                     count(distinct daily_attendances.attendance_date) as distinct_dates,
@@ -147,7 +147,7 @@ class AttendanceReportController extends Controller
 
             $classEnrollmentCounts = Enrollment::query()
                 ->where('academic_session_id', $selectedSessionId)
-                ->where('status', EnrollmentStatus::ACTIVE)
+                ->whereIn('status', EnrollmentStatus::reportable())
                 ->selectRaw('class_id, count(*) as count')
                 ->groupBy('class_id')
                 ->pluck('count', 'class_id');
@@ -155,7 +155,7 @@ class AttendanceReportController extends Controller
             $classStats = DailyAttendance::query()
                 ->join('enrollments', 'daily_attendances.enrollment_id', '=', 'enrollments.id')
                 ->where('enrollments.academic_session_id', $selectedSessionId)
-                ->where('enrollments.status', EnrollmentStatus::ACTIVE)
+                ->whereIn('enrollments.status', EnrollmentStatus::reportable())
                 ->whereBetween('daily_attendances.attendance_date', [$dateFrom, $dateTo])
                 ->selectRaw("
                     enrollments.class_id,
@@ -173,7 +173,7 @@ class AttendanceReportController extends Controller
             $chronicAbsenteesPerClass = DailyAttendance::query()
                 ->join('enrollments', 'daily_attendances.enrollment_id', '=', 'enrollments.id')
                 ->where('enrollments.academic_session_id', $selectedSessionId)
-                ->where('enrollments.status', EnrollmentStatus::ACTIVE)
+                ->whereIn('enrollments.status', EnrollmentStatus::reportable())
                 ->whereBetween('daily_attendances.attendance_date', [$dateFrom, $dateTo])
                 ->where('daily_attendances.status', 'absent')
                 ->selectRaw('enrollments.class_id, enrollments.id as enrollment_id, count(*) as absences')
@@ -247,7 +247,7 @@ class AttendanceReportController extends Controller
         $enrollmentsQuery = Enrollment::query()
             ->where('academic_session_id', $selectedSessionId)
             ->where('class_id', $selectedClassId)
-            ->where('status', EnrollmentStatus::ACTIVE)
+            ->whereIn('status', EnrollmentStatus::reportable())
             ->with([
                 'student:id,user_id,admission_number',
                 'student.user:id,name,gender',

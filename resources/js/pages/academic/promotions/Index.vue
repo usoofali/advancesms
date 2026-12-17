@@ -120,6 +120,27 @@ const currentSession = computed(() =>
     props.sessions.find((s) => s.id === props.selectedSessionId) ?? props.sessions[0],
 );
 
+const availableTargetSessions = computed(() => {
+    const source = props.sessions.find((s) => s.id === Number(promotionForm.source_session_id));
+    if (!source) {
+        return [];
+    }
+
+    const sourceStart = source.start_date ? source.start_date.substring(0, 10) : '';
+
+    return props.sessions.filter((s) => {
+        if (s.id === source.id) {
+            return false;
+        }
+        const targetStart = s.start_date ? s.start_date.substring(0, 10) : '';
+        if (sourceStart && targetStart && targetStart !== sourceStart) {
+            return targetStart > sourceStart;
+        }
+
+        return s.id > source.id;
+    });
+});
+
 // Promotion Form
 const promotionForm = useForm({
     source_session_id: props.selectedSessionId,
@@ -603,24 +624,37 @@ const confirmAndExecutePromotion = () => {
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div class="space-y-1" :class="promotionForm.action === 'graduate' ? 'sm:col-span-2' : ''">
-                                <Label class="text-xs text-muted-foreground font-medium">Target Academic Session <span class="text-destructive">*</span></Label>
-                                <select
-                                    v-model="promotionForm.target_session_id"
-                                    class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs font-medium"
-                                >
-                                    <option value="">Select Target Session...</option>
-                                    <option
-                                        v-for="s in sessions.filter((s) => s.id !== Number(promotionForm.source_session_id))"
-                                        :key="s.id"
-                                        :value="s.id"
-                                    >
-                                        {{ s.name }} {{ s.is_current ? '(Current Active)' : '' }}
-                                    </option>
-                                </select>
-                            </div>
-
                             <template v-if="promotionForm.action !== 'graduate'">
+                                <div
+                                    v-if="availableTargetSessions.length === 0"
+                                    class="sm:col-span-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300 space-y-1"
+                                >
+                                    <div class="font-semibold">No newer academic session available after {{ sourceSessionName }}.</div>
+                                    <p class="leading-relaxed">
+                                        Students can only be promoted or repeated forward into a newer session. Create the next session in <strong>Academic Sessions</strong> first. If a student was placed in the wrong class within <strong>{{ sourceSessionName }}</strong>, edit their class directly in <strong>Student Enrollments</strong>.
+                                    </p>
+                                </div>
+
+                                <div class="space-y-1">
+                                    <Label class="text-xs text-muted-foreground font-medium">Target Academic Session <span class="text-destructive">*</span></Label>
+                                    <select
+                                        v-model="promotionForm.target_session_id"
+                                        :disabled="availableTargetSessions.length === 0"
+                                        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs font-medium disabled:opacity-60"
+                                    >
+                                        <option value="">
+                                            {{ availableTargetSessions.length === 0 ? 'No newer session created yet' : 'Select Target Session...' }}
+                                        </option>
+                                        <option
+                                            v-for="s in availableTargetSessions"
+                                            :key="s.id"
+                                            :value="s.id"
+                                        >
+                                            {{ s.name }} {{ s.is_current ? '(Current Active)' : '' }}
+                                        </option>
+                                    </select>
+                                </div>
+
                                 <div class="space-y-1">
                                     <Label class="text-xs text-muted-foreground font-medium">Target Class <span class="text-destructive">*</span></Label>
                                     <select
@@ -648,6 +682,13 @@ const confirmAndExecutePromotion = () => {
                                     </select>
                                 </div>
                             </template>
+
+                            <div
+                                v-else
+                                class="sm:col-span-2 rounded-lg border border-purple-500/30 bg-purple-500/5 p-3 text-xs text-muted-foreground"
+                            >
+                                Selected students in <strong class="text-foreground">{{ sourceSessionName }}</strong> will be marked as <strong class="text-foreground">Graduated</strong> and moved to Alumni status without enrolling into a new session.
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -947,8 +988,7 @@ const confirmAndExecutePromotion = () => {
                         :disabled="
                             promotionForm.processing ||
                             promotionForm.student_ids.length === 0 ||
-                            !promotionForm.target_session_id ||
-                            (promotionForm.action !== 'graduate' && (!promotionForm.target_class_id || !promotionForm.target_section_id))
+                            (promotionForm.action !== 'graduate' && (!promotionForm.target_session_id || !promotionForm.target_class_id || !promotionForm.target_section_id))
                         "
                         @click="openConfirmModal"
                     >

@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\AcademicSession;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class PromoteStudentsRequest extends FormRequest
 {
@@ -27,7 +29,7 @@ class PromoteStudentsRequest extends FormRequest
 
         return [
             'source_session_id' => ['required', 'exists:academic_sessions,id'],
-            'target_session_id' => ['required', 'exists:academic_sessions,id', 'different:source_session_id'],
+            'target_session_id' => ['required_unless:action,graduate', 'nullable', 'exists:academic_sessions,id', 'different:source_session_id'],
             'action' => ['required', 'string', 'in:promote,repeat,graduate'],
             'target_class_id' => ['required_unless:action,graduate', 'nullable', 'exists:classes,id'],
             'target_section_id' => [
@@ -41,6 +43,44 @@ class PromoteStudentsRequest extends FormRequest
             ],
             'student_ids' => ['required', 'array', 'min:1'],
             'student_ids.*' => ['required', 'integer', 'exists:students,id'],
+        ];
+    }
+
+    /**
+     * Configure additional validation checks to prevent backwards promotion into past sessions.
+     *
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($this->input('action') === 'graduate') {
+                    return;
+                }
+
+                $sourceId = (int) $this->input('source_session_id');
+                $targetId = (int) $this->input('target_session_id');
+                if ($sourceId <= 0 || $targetId <= 0 || $sourceId === $targetId) {
+                    return;
+                }
+
+                $source = AcademicSession::find($sourceId);
+                $target = AcademicSession::find($targetId);
+                if (! $source || ! $target) {
+                    return;
+                }
+
+                $isForward = $target->start_date->gt($source->start_date)
+                    || ($target->start_date->eq($source->start_date) && $target->id > $source->id);
+
+                if (! $isForward) {
+                    $validator->errors()->add(
+                        'target_session_id',
+                        "Cannot promote or repeat students backwards from '{$source->name}' into an older session ('{$target->name}'). To correct a class placement within the same session, edit the student's class in Student Enrollments."
+                    );
+                }
+            },
         ];
     }
 

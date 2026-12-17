@@ -145,6 +145,23 @@ class EnrollmentController extends Controller
             'status' => EnrollmentStatus::from($validated['status']),
         ]);
 
+        // If this enrollment progressed from a previous session, keep the previous session's
+        // promoted/repeated status aligned with whether the student is now repeating the same class.
+        $previous = $enrollment->previousEnrollment;
+        if (
+            $previous
+            && $previous->academic_session_id !== $enrollment->academic_session_id
+            && in_array($previous->status, [EnrollmentStatus::PROMOTED, EnrollmentStatus::REPEATED], true)
+        ) {
+            $syncedStatus = $enrollment->class_id === $previous->class_id
+                ? EnrollmentStatus::REPEATED
+                : EnrollmentStatus::PROMOTED;
+
+            if ($previous->status !== $syncedStatus) {
+                $previous->update(['status' => $syncedStatus]);
+            }
+        }
+
         $studentName = $enrollment->student->user->name;
 
         return redirect()->back()->with('success', "Enrollment record for '{$studentName}' updated successfully.");

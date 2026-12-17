@@ -470,4 +470,93 @@ class ReportCardTest extends TestCase
                 ->where('defaultNextTermId', null)
             );
     }
+
+    public function test_promoted_and_repeated_students_appear_in_broadsheet_and_report_cards_while_withdrawn_are_excluded(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+        $session = AcademicSession::where('is_current', true)->firstOrFail();
+        $term = AcademicTerm::where('academic_session_id', $session->id)->firstOrFail();
+        $class = SchoolClass::firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+
+        $exam = Exam::firstOrCreate(
+            ['academic_session_id' => $session->id, 'academic_term_id' => $term->id],
+            ['name' => 'First Term Exam', 'is_published' => true]
+        );
+        $subject = Subject::firstOrFail();
+
+        $created = [];
+        foreach ([
+            EnrollmentStatus::ACTIVE,
+            EnrollmentStatus::PROMOTED,
+            EnrollmentStatus::REPEATED,
+            EnrollmentStatus::WITHDRAWN,
+        ] as $idx => $status) {
+            $user = User::factory()->create(['name' => "Status Student {$status->value}"]);
+            $student = Student::create([
+                'user_id' => $user->id,
+                'admission_number' => "ADM-STAT-{$idx}",
+                'admission_date' => now()->toDateString(),
+            ]);
+            $enrollment = Enrollment::create([
+                'student_id' => $student->id,
+                'academic_session_id' => $session->id,
+                'class_id' => $class->id,
+                'section_id' => $section->id,
+                'status' => $status,
+            ]);
+            StudentMark::create([
+                'enrollment_id' => $enrollment->id,
+                'subject_id' => $subject->id,
+                'exam_id' => $exam->id,
+                'ca1' => 10,
+                'ca2' => 10,
+                'ca3' => 10,
+                'exam_score' => 50,
+            ]);
+            $created[$status->value] = $enrollment;
+        }
+
+        // Report Card index includes active, promoted, repeated; excludes withdrawn
+        $indexResponse = $this->actingAs($admin)->get(route('academic.report-cards.index', [
+            'session_id' => $session->id,
+            'term_id' => $term->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+        ]));
+        $indexResponse->assertOk();
+        $indexIds = collect($indexResponse->original->getData()['page']['props']['students']['data'])->pluck('id');
+        $this->assertTrue($indexIds->contains($created['active']->id));
+        $this->assertTrue($indexIds->contains($created['promoted']->id));
+        $this->assertTrue($indexIds->contains($created['repeated']->id));
+        $this->assertFalse($indexIds->contains($created['withdrawn']->id));
+
+        // Batch data includes active, promoted, repeated; excludes withdrawn
+        $batchResponse = $this->actingAs($admin)->getJson(route('academic.report-cards.batch-data', [
+            'session_id' => $session->id,
+            'term_id' => $term->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+        ]));
+        $batchResponse->assertOk();
+        $batchIds = collect($batchResponse->json('students'))->pluck('id');
+        $this->assertTrue($batchIds->contains($created['active']->id));
+        $this->assertTrue($batchIds->contains($created['promoted']->id));
+        $this->assertTrue($batchIds->contains($created['repeated']->id));
+        $this->assertFalse($batchIds->contains($created['withdrawn']->id));
+
+        // Broadsheet includes active, promoted, repeated; excludes withdrawn
+        $broadsheetResponse = $this->actingAs($admin)->get(route('academic.broadsheet.index', [
+            'session_id' => $session->id,
+            'term_id' => $term->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+        ]));
+        $broadsheetResponse->assertOk();
+        $broadsheetIds = collect($broadsheetResponse->original->getData()['page']['props']['matrixRows'])->pluck('enrollment_id');
+        $this->assertTrue($broadsheetIds->contains($created['active']->id));
+        $this->assertTrue($broadsheetIds->contains($created['promoted']->id));
+        $this->assertTrue($broadsheetIds->contains($created['repeated']->id));
+        $this->assertFalse($broadsheetIds->contains($created['withdrawn']->id));
+    }
 }

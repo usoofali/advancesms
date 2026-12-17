@@ -563,4 +563,113 @@ class EnrollmentAndPromotionTest extends TestCase
             ->where('studentPerformanceMap.'.$student->id.'.terms_sat_count', 3)
         );
     }
+
+    public function test_cannot_promote_or_repeat_students_backwards_into_an_older_session(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+
+        $olderSession = AcademicSession::create([
+            'name' => '2022/2023',
+            'start_date' => '2022-09-01',
+            'end_date' => '2023-07-31',
+            'is_current' => false,
+        ]);
+
+        $newerSession = AcademicSession::create([
+            'name' => '2023/2024',
+            'start_date' => '2023-09-01',
+            'end_date' => '2024-07-31',
+            'is_current' => false,
+        ]);
+
+        $class = SchoolClass::orderBy('level_order')->firstOrFail();
+        $section = Section::where('class_id', $class->id)->firstOrFail();
+
+        $student = Student::create([
+            'user_id' => User::factory()->create()->id,
+            'admission_number' => 'ADM-BACK-001',
+            'admission_date' => now()->toDateString(),
+        ]);
+
+        $newerEnrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'academic_session_id' => $newerSession->id,
+            'class_id' => $class->id,
+            'section_id' => $section->id,
+            'status' => EnrollmentStatus::ACTIVE,
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('academic.promotions.store'), [
+            'source_session_id' => $newerSession->id,
+            'target_session_id' => $olderSession->id,
+            'action' => 'promote',
+            'target_class_id' => $class->id,
+            'target_section_id' => $section->id,
+            'student_ids' => [$student->id],
+        ]);
+
+        $response->assertSessionHasErrors(['target_session_id']);
+        $this->assertEquals(EnrollmentStatus::ACTIVE, $newerEnrollment->fresh()->status);
+    }
+
+    public function test_correcting_promoted_student_class_within_new_session_syncs_previous_status_to_repeated(): void
+    {
+        $admin = User::where('username', 'superadmin')->firstOrFail();
+
+        $session1 = AcademicSession::create([
+            'name' => '2030/2031',
+            'start_date' => '2030-09-01',
+            'end_date' => '2031-07-31',
+            'is_current' => false,
+        ]);
+
+        $session2 = AcademicSession::create([
+            'name' => '2031/2032',
+            'start_date' => '2031-09-01',
+            'end_date' => '2032-07-31',
+            'is_current' => false,
+        ]);
+
+        $classes = SchoolClass::orderBy('level_order')->take(2)->get();
+        $class1 = $classes[0];
+        $class2 = $classes[1];
+        $sec1 = Section::where('class_id', $class1->id)->firstOrFail();
+        $sec2 = Section::where('class_id', $class2->id)->firstOrFail();
+
+        $student = Student::create([
+            'user_id' => User::factory()->create()->id,
+            'admission_number' => 'ADM-FIX-001',
+            'admission_date' => now()->toDateString(),
+        ]);
+
+        $prevEnrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'academic_session_id' => $session1->id,
+            'class_id' => $class1->id,
+            'section_id' => $sec1->id,
+            'status' => EnrollmentStatus::PROMOTED,
+        ]);
+
+        $newEnrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'previous_enrollment_id' => $prevEnrollment->id,
+            'academic_session_id' => $session2->id,
+            'class_id' => $class2->id,
+            'section_id' => $sec2->id,
+            'status' => EnrollmentStatus::ACTIVE,
+        ]);
+
+        // Move student back to class1 within session2 (repeating)
+        $response = $this->actingAs($admin)->put(route('academic.enrollments.update', $newEnrollment), [
+            'class_id' => $class1->id,
+            'section_id' => $sec1->id,
+            'status' => EnrollmentStatus::ACTIVE->value,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertEquals($session2->id, $newEnrollment->fresh()->academic_session_id);
+        $this->assertEquals($class1->id, $newEnrollment->fresh()->class_id);
+        $this->assertEquals(EnrollmentStatus::ACTIVE, $newEnrollment->fresh()->status);
+        $this->assertEquals(EnrollmentStatus::REPEATED, $prevEnrollment->fresh()->status);
+    }
 }

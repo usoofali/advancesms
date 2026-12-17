@@ -109,7 +109,7 @@ class BroadsheetController extends Controller
             $enrollmentsQuery = Enrollment::query()
                 ->where('academic_session_id', $selectedSessionId)
                 ->where('class_id', $selectedClassId)
-                ->where('status', EnrollmentStatus::ACTIVE)
+                ->whereIn('status', EnrollmentStatus::reportable())
                 ->with([
                     'student:id,user_id,admission_number',
                     'student.user:id,name,gender',

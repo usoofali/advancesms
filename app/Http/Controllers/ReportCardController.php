@@ -81,7 +81,7 @@ class ReportCardController extends Controller
             ->where('academic_session_id', $selectedSessionId)
             ->where('class_id', $selectedClassId)
             ->where('section_id', $selectedSectionId)
-            ->where('status', EnrollmentStatus::ACTIVE)
+            ->whereIn('status', EnrollmentStatus::reportable())
             ->with([
                 'student:id,user_id,admission_number',
                 'student.user:id,name,gender',
@@ -281,19 +281,19 @@ class ReportCardController extends Controller
         $allClassEnrollments = Enrollment::query()
             ->where('academic_session_id', $enrollment->academic_session_id)
             ->where('class_id', $enrollment->class_id)
-            ->where('status', EnrollmentStatus::ACTIVE)
+            ->whereIn('status', EnrollmentStatus::reportable())
             ->pluck('id', 'section_id');
 
         $sectionTotalStudents = Enrollment::query()
             ->where('academic_session_id', $enrollment->academic_session_id)
             ->where('section_id', $enrollment->section_id)
-            ->where('status', EnrollmentStatus::ACTIVE)
+            ->whereIn('status', EnrollmentStatus::reportable())
             ->count();
 
         $classTotalStudents = Enrollment::query()
             ->where('academic_session_id', $enrollment->academic_session_id)
             ->where('class_id', $enrollment->class_id)
-            ->where('status', EnrollmentStatus::ACTIVE)
+            ->whereIn('status', EnrollmentStatus::reportable())
             ->count();
 
         // Calculate positions across all peers if exam exists
@@ -307,7 +307,7 @@ class ReportCardController extends Controller
             $classPeerEnrollmentIds = Enrollment::query()
                 ->where('academic_session_id', $enrollment->academic_session_id)
                 ->where('class_id', $enrollment->class_id)
-                ->where('status', EnrollmentStatus::ACTIVE)
+                ->whereIn('status', EnrollmentStatus::reportable())
                 ->pluck('id');
 
             $allPeerMarks = DB::table('student_marks')
@@ -337,7 +337,7 @@ class ReportCardController extends Controller
                 $sectionPeerEnrollmentIds = Enrollment::query()
                     ->where('academic_session_id', $enrollment->academic_session_id)
                     ->where('section_id', $enrollment->section_id)
-                    ->where('status', EnrollmentStatus::ACTIVE)
+                    ->whereIn('status', EnrollmentStatus::reportable())
                     ->pluck('id');
 
                 $sectionRankItems = array_values(array_filter($peerRankItems, fn ($i) => $sectionPeerEnrollmentIds->contains($i['enrollment_id'])));
@@ -516,7 +516,7 @@ class ReportCardController extends Controller
             ->where('academic_session_id', $sessionId)
             ->where('class_id', $classId)
             ->where('section_id', $sectionId)
-            ->where('status', EnrollmentStatus::ACTIVE)
+            ->whereIn('status', EnrollmentStatus::reportable())
             ->with([
                 'student:id,user_id,guardian_id,admission_number,date_of_birth,state_of_origin',
                 'student.user:id,name,gender',
@@ -529,7 +529,7 @@ class ReportCardController extends Controller
         $classTotalStudents = Enrollment::query()
             ->where('academic_session_id', $sessionId)
             ->where('class_id', $classId)
-            ->where('status', EnrollmentStatus::ACTIVE)
+            ->whereIn('status', EnrollmentStatus::reportable())
             ->count();
 
         // Calculate positions across all class peers and section peers if exam exists
@@ -543,7 +543,7 @@ class ReportCardController extends Controller
             $classPeerEnrollmentIds = Enrollment::query()
                 ->where('academic_session_id', $sessionId)
                 ->where('class_id', $classId)
-                ->where('status', EnrollmentStatus::ACTIVE)
+                ->whereIn('status', EnrollmentStatus::reportable())
                 ->pluck('id');
 
             $allPeerMarks = DB::table('student_marks')

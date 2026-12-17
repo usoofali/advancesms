@@ -28,7 +28,7 @@ class PromotionController extends Controller
 
         $sessions = AcademicSession::query()
             ->orderByDesc('start_date')
-            ->get(['id', 'name', 'is_current']);
+            ->get(['id', 'name', 'start_date', 'end_date', 'is_current']);
 
         $activeSession = $sessions->firstWhere('is_current', true) ?? $sessions->first();
         $defaultSessionId = $activeSession ? $activeSession->id : 0;
@@ -179,17 +179,19 @@ class PromotionController extends Controller
      */
     public function store(PromoteStudentsRequest $request): RedirectResponse
     {
-        /** @var array{source_session_id: int, target_session_id: int, action: string, target_class_id?: int|null, target_section_id?: int|null, student_ids: int[]} $validated */
+        /** @var array{source_session_id: int, target_session_id?: int|null, action: string, target_class_id?: int|null, target_section_id?: int|null, student_ids: int[]} $validated */
         $validated = $request->validated();
 
         $sourceSessionId = $validated['source_session_id'];
-        $targetSessionId = $validated['target_session_id'];
+        $targetSessionId = $validated['target_session_id'] ?? null;
         $action = $validated['action'];
         $targetClassId = $validated['target_class_id'] ?? null;
         $targetSectionId = $validated['target_section_id'] ?? null;
         $studentIds = $validated['student_ids'];
 
-        $count = DB::transaction(function () use ($sourceSessionId, $targetSessionId, $action, $targetClassId, $targetSectionId, $studentIds) {
+        $skippedWithRecords = 0;
+
+        $count = DB::transaction(function () use ($sourceSessionId, $targetSessionId, $action, $targetClassId, $targetSectionId, $studentIds, &$skippedWithRecords) {
             $processedCount = 0;
 
             foreach ($studentIds as $studentId) {
@@ -208,24 +210,42 @@ class PromotionController extends Controller
                     continue;
                 }
 
+                if ($targetSessionId === null || $targetClassId === null || $targetSectionId === null) {
+                    continue;
+                }
+
+                // Protect existing target-session enrollments that already have marks or attendance
+                $existingTarget = Enrollment::where('student_id', $studentId)
+                    ->where('academic_session_id', $targetSessionId)
+                    ->first();
+
+                if ($existingTarget && ! $existingTarget->canBeDeleted()) {
+                    $skippedWithRecords++;
+
+                    continue;
+                }
+
                 // Status mapping for source
                 $sourceStatus = $action === 'repeat' ? EnrollmentStatus::REPEATED : EnrollmentStatus::PROMOTED;
                 $sourceEnrollment->update(['status' => $sourceStatus]);
 
-                // Create or update target enrollment linked to previous enrollment
-                if ($targetClassId !== null && $targetSectionId !== null) {
-                    Enrollment::updateOrCreate(
-                        [
-                            'student_id' => $studentId,
-                            'academic_session_id' => $targetSessionId,
-                        ],
-                        [
-                            'previous_enrollment_id' => $sourceEnrollment->id,
-                            'class_id' => $targetClassId,
-                            'section_id' => $targetSectionId,
-                            'status' => EnrollmentStatus::ACTIVE,
-                        ]
-                    );
+                // Create or update target enrollment linked to previous enrollment (always active in new session)
+                if ($existingTarget) {
+                    $existingTarget->update([
+                        'previous_enrollment_id' => $sourceEnrollment->id,
+                        'class_id' => $targetClassId,
+                        'section_id' => $targetSectionId,
+                        'status' => EnrollmentStatus::ACTIVE,
+                    ]);
+                } else {
+                    Enrollment::create([
+                        'student_id' => $studentId,
+                        'academic_session_id' => $targetSessionId,
+                        'previous_enrollment_id' => $sourceEnrollment->id,
+                        'class_id' => $targetClassId,
+                        'section_id' => $targetSectionId,
+                        'status' => EnrollmentStatus::ACTIVE,
+                    ]);
                 }
 
                 $processedCount++;
@@ -233,6 +253,12 @@ class PromotionController extends Controller
 
             return $processedCount;
         });
+
+        if ($count === 0 && $skippedWithRecords > 0) {
+            return redirect()->back()->withErrors([
+                'student_ids' => "{$skippedWithRecords} selected student(s) already have marks or attendance recorded in the target session. To adjust their class within that session, edit their enrollment in Student Enrollments.",
+            ]);
+        }
 
         $actionLabel = match ($action) {
             'promote' => 'promoted',
@@ -243,7 +269,7 @@ class PromotionController extends Controller
 
         if ($count > 0) {
             $sourceSession = AcademicSession::find($sourceSessionId);
-            $targetSession = AcademicSession::find($targetSessionId);
+            $targetSession = $targetSessionId ? AcademicSession::find($targetSessionId) : null;
             $targetClass = $targetClassId ? SchoolClass::find($targetClassId) : null;
             $targetClassName = $targetClass ? $targetClass->name : ($action === 'graduate' ? 'Alumni' : 'Same Grade');
 
@@ -259,9 +285,14 @@ class PromotionController extends Controller
                         'student_ids' => $studentIds,
                     ],
                 ])
-                ->log("Executed {$actionLabel} progression for {$count} student(s) into {$targetClassName} ({$targetSession?->name})");
+                ->log("Executed {$actionLabel} progression for {$count} student(s) into {$targetClassName}".($targetSession ? " ({$targetSession->name})" : ''));
         }
 
-        return redirect()->back()->with('success', "Batch operation completed: {$count} student(s) successfully {$actionLabel}.");
+        $message = "Batch operation completed: {$count} student(s) successfully {$actionLabel}.";
+        if ($skippedWithRecords > 0) {
+            $message .= " {$skippedWithRecords} student(s) skipped because they already have marks or attendance recorded in the target session.";
+        }
+
+        return redirect()->back()->with('success', $message);
     }
 }

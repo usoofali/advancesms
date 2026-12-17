@@ -20,4 +20,20 @@ enum EnrollmentStatus: string
             self::GRADUATED => 'Graduated',
         };
     }
+
+    /**
+     * Statuses representing students who participated in an academic session
+     * and should appear in broadsheets, report cards, and class rankings.
+     *
+     * @return list<self>
+     */
+    public static function reportable(): array
+    {
+        return [
+            self::ACTIVE,
+            self::PROMOTED,
+            self::REPEATED,
+            self::GRADUATED,
+        ];
+    }
 }
