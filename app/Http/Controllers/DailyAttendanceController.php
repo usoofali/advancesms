@@ -99,6 +99,7 @@ class DailyAttendanceController extends Controller
                 ->where('class_id', $selectedClassId)
                 ->where('section_id', $selectedSectionId)
                 ->where('status', EnrollmentStatus::ACTIVE)
+                ->withActiveStudent()
                 ->with(['student:id,user_id,admission_number', 'student.user:id,name,gender'])
                 ->orderBy('roll_number')
                 ->orderBy('id')
@@ -176,8 +177,18 @@ class DailyAttendanceController extends Controller
         $records = $validated['records'];
         $userId = $request->user()?->id;
 
-        DB::transaction(function () use ($date, $records, $userId) {
+        $activeEnrollmentIds = Enrollment::query()
+            ->withActiveStudent()
+            ->whereIn('id', collect($records)->pluck('enrollment_id')->unique())
+            ->pluck('id')
+            ->all();
+
+        DB::transaction(function () use ($date, $records, $userId, $activeEnrollmentIds) {
             foreach ($records as $record) {
+                if (! in_array((int) $record['enrollment_id'], $activeEnrollmentIds, true)) {
+                    continue;
+                }
+
                 DailyAttendance::updateOrCreate(
                     [
                         'enrollment_id' => $record['enrollment_id'],

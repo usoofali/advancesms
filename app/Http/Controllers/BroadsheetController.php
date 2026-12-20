@@ -110,6 +110,7 @@ class BroadsheetController extends Controller
                 ->where('academic_session_id', $selectedSessionId)
                 ->where('class_id', $selectedClassId)
                 ->whereIn('status', EnrollmentStatus::reportable())
+                ->withActiveStudent()
                 ->with([
                     'student:id,user_id,admission_number',
                     'student.user:id,name,gender',

@@ -82,6 +82,7 @@ class ReportCardController extends Controller
             ->where('class_id', $selectedClassId)
             ->where('section_id', $selectedSectionId)
             ->whereIn('status', EnrollmentStatus::reportable())
+            ->withActiveStudent()
             ->with([
                 'student:id,user_id,admission_number',
                 'student.user:id,name,gender',
@@ -164,13 +165,17 @@ class ReportCardController extends Controller
         }
 
         $enrollment->load([
-            'student.user:id,name,gender,avatar',
+            'student.user:id,name,gender,avatar,is_active',
             'student.guardian.user:id,name,phone',
             'schoolClass:id,name,stage',
             'schoolClass.educationalStage:id,name,slug,school_fee',
             'section:id,name',
             'academicSession:id,name',
         ]);
+
+        if (! $enrollment->student->user->is_active) {
+            abort(404, 'Report card is only available for active students.');
+        }
 
         // Determine Active or Selected Term
         $terms = AcademicTerm::where('academic_session_id', $enrollment->academic_session_id)
@@ -282,18 +287,21 @@ class ReportCardController extends Controller
             ->where('academic_session_id', $enrollment->academic_session_id)
             ->where('class_id', $enrollment->class_id)
             ->whereIn('status', EnrollmentStatus::reportable())
+            ->withActiveStudent()
             ->pluck('id', 'section_id');
 
         $sectionTotalStudents = Enrollment::query()
             ->where('academic_session_id', $enrollment->academic_session_id)
             ->where('section_id', $enrollment->section_id)
             ->whereIn('status', EnrollmentStatus::reportable())
+            ->withActiveStudent()
             ->count();
 
         $classTotalStudents = Enrollment::query()
             ->where('academic_session_id', $enrollment->academic_session_id)
             ->where('class_id', $enrollment->class_id)
             ->whereIn('status', EnrollmentStatus::reportable())
+            ->withActiveStudent()
             ->count();
 
         // Calculate positions across all peers if exam exists
@@ -308,6 +316,7 @@ class ReportCardController extends Controller
                 ->where('academic_session_id', $enrollment->academic_session_id)
                 ->where('class_id', $enrollment->class_id)
                 ->whereIn('status', EnrollmentStatus::reportable())
+                ->withActiveStudent()
                 ->pluck('id');
 
             $allPeerMarks = DB::table('student_marks')
@@ -338,6 +347,7 @@ class ReportCardController extends Controller
                     ->where('academic_session_id', $enrollment->academic_session_id)
                     ->where('section_id', $enrollment->section_id)
                     ->whereIn('status', EnrollmentStatus::reportable())
+                    ->withActiveStudent()
                     ->pluck('id');
 
                 $sectionRankItems = array_values(array_filter($peerRankItems, fn ($i) => $sectionPeerEnrollmentIds->contains($i['enrollment_id'])));
@@ -517,6 +527,7 @@ class ReportCardController extends Controller
             ->where('class_id', $classId)
             ->where('section_id', $sectionId)
             ->whereIn('status', EnrollmentStatus::reportable())
+            ->withActiveStudent()
             ->with([
                 'student:id,user_id,guardian_id,admission_number,date_of_birth,state_of_origin',
                 'student.user:id,name,gender',
@@ -530,6 +541,7 @@ class ReportCardController extends Controller
             ->where('academic_session_id', $sessionId)
             ->where('class_id', $classId)
             ->whereIn('status', EnrollmentStatus::reportable())
+            ->withActiveStudent()
             ->count();
 
         // Calculate positions across all class peers and section peers if exam exists
@@ -544,6 +556,7 @@ class ReportCardController extends Controller
                 ->where('academic_session_id', $sessionId)
                 ->where('class_id', $classId)
                 ->whereIn('status', EnrollmentStatus::reportable())
+                ->withActiveStudent()
                 ->pluck('id');
 
             $allPeerMarks = DB::table('student_marks')

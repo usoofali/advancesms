@@ -303,14 +303,16 @@ class DashboardController extends Controller
         $activeSession = AcademicSession::where('is_current', true)->first(['id', 'name']);
         $activeTerm = AcademicTerm::where('is_current', true)->first(['id', 'name', 'term_number']);
 
-        $totalStudents = Student::count();
+        $totalStudents = Student::activeAccount()->count();
         $totalTeachers = Teacher::count();
         $totalClasses = SchoolClass::count();
         $totalSections = Section::count();
 
         // Today's attendance quick stats
         $today = now()->toDateString();
-        $todayAttendances = DailyAttendance::where('attendance_date', $today)->get();
+        $todayAttendances = DailyAttendance::where('attendance_date', $today)
+            ->whereHas('enrollment', fn ($q) => $q->withActiveStudent())
+            ->get();
         $presentToday = $todayAttendances->where('status', AttendanceStatus::PRESENT)->count();
         $absentToday = $todayAttendances->where('status', AttendanceStatus::ABSENT)->count();
         $lateToday = $todayAttendances->where('status', AttendanceStatus::LATE)->count();
@@ -318,6 +320,7 @@ class DashboardController extends Controller
 
         // Recent student enrollments (5 items)
         $recentEnrollments = Enrollment::query()
+            ->withActiveStudent()
             ->with(['student.user:id,name,gender', 'schoolClass:id,name', 'section:id,name'])
             ->latest()
             ->take(5)

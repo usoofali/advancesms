@@ -180,6 +180,18 @@ const studentInitials = computed(() => {
     return `${f}${l}`.toUpperCase();
 });
 
+const formatDate = (dateString: string | null | undefined): string => {
+    if (!dateString) return 'Not Recorded';
+    const normalized = dateString.substring(0, 10);
+    const parsed = new Date(`${normalized}T00:00:00`);
+    if (isNaN(parsed.getTime())) return dateString;
+    return parsed.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    });
+};
+
 const calculateAge = (dobString: string | null): number | null => {
     if (!dobString) return null;
     const dob = new Date(dobString);
@@ -298,7 +310,7 @@ const calculateAge = (dobString: string | null): number | null => {
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     <Calendar class="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
-                                    <span>Admitted: {{ student.admission_date }}</span>
+                                    <span>Admitted: {{ formatDate(student.admission_date) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -471,7 +483,7 @@ const calculateAge = (dobString: string | null): number | null => {
                         <div class="py-2.5 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
                             <span class="text-muted-foreground shrink-0">Date of Birth</span>
                             <span class="font-medium text-foreground sm:text-right break-words">
-                                {{ student.date_of_birth ? `${student.date_of_birth} (${calculateAge(student.date_of_birth)} yrs)` : 'Not Recorded' }}
+                                {{ student.date_of_birth ? `${formatDate(student.date_of_birth)} (${calculateAge(student.date_of_birth)} yrs)` : 'Not Recorded' }}
                             </span>
                         </div>
                         <div class="py-2.5 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
@@ -510,7 +522,7 @@ const calculateAge = (dobString: string | null): number | null => {
                         </div>
                         <div class="py-2.5 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
                             <span class="text-muted-foreground shrink-0">Admission Date</span>
-                            <span class="font-medium text-foreground sm:text-right">{{ student.admission_date }}</span>
+                            <span class="font-medium text-foreground sm:text-right">{{ formatDate(student.admission_date) }}</span>
                         </div>
                         <div class="py-2.5 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
                             <span class="text-muted-foreground shrink-0">Portal Login Email</span>
@@ -785,7 +797,7 @@ const calculateAge = (dobString: string | null): number | null => {
                                 class="hover:bg-muted/30 transition-colors"
                             >
                                 <td class="px-4 sm:px-6 py-3.5 font-medium text-foreground">
-                                    {{ att.attendance_date }}
+                                    {{ formatDate(att.attendance_date) }}
                                 </td>
                                 <td class="px-4 sm:px-6 py-3.5 text-muted-foreground">
                                     {{ att.enrollment?.academic_session?.name ?? 'N/A' }}

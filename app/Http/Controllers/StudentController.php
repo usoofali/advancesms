@@ -78,12 +78,14 @@ class StudentController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'phone', 'relationship']);
 
+        $activeStudents = $students->filter(fn ($s) => $s->user->is_active);
+
         $stats = [
-            'total_students' => $students->count(),
-            'active_students' => $students->filter(fn ($s) => $s->user->is_active)->count(),
-            'male_students' => $students->filter(fn ($s) => $s->user->gender === Gender::MALE)->count(),
-            'female_students' => $students->filter(fn ($s) => $s->user->gender === Gender::FEMALE)->count(),
-            'enrolled_students' => $students->filter(fn ($s) => $s->currentEnrollment !== null)->count(),
+            'total_students' => $activeStudents->count(),
+            'active_students' => $activeStudents->count(),
+            'male_students' => $activeStudents->filter(fn ($s) => $s->user->gender === Gender::MALE)->count(),
+            'female_students' => $activeStudents->filter(fn ($s) => $s->user->gender === Gender::FEMALE)->count(),
+            'enrolled_students' => $activeStudents->filter(fn ($s) => $s->currentEnrollment !== null)->count(),
         ];
 
         return Inertia::render('people/students/Index', [

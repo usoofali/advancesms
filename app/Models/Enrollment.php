@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EnrollmentStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -105,6 +106,17 @@ class Enrollment extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(DailyAttendance::class);
+    }
+
+    /**
+     * Scope enrollments to students whose user accounts are active.
+     *
+     * @param  Builder<Enrollment>  $query
+     * @return Builder<Enrollment>
+     */
+    public function scopeWithActiveStudent(Builder $query): Builder
+    {
+        return $query->whereHas('student.user', fn (Builder $q) => $q->where('is_active', true));
     }
 
     /**

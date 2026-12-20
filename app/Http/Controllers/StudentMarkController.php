@@ -182,6 +182,7 @@ class StudentMarkController extends Controller
                 ->where('class_id', $selectedClassId)
                 ->where('section_id', $selectedSectionId)
                 ->whereIn('status', [EnrollmentStatus::ACTIVE, EnrollmentStatus::PROMOTED, EnrollmentStatus::REPEATED])
+                ->withActiveStudent()
                 ->with(['student:id,user_id,admission_number', 'student.user:id,name,gender'])
                 ->orderBy('roll_number')
                 ->orderBy('id')
@@ -289,11 +290,21 @@ class StudentMarkController extends Controller
             }
         }
 
-        DB::transaction(function () use ($examId, $subjectId, $marksData) {
+        $activeEnrollmentIds = Enrollment::query()
+            ->withActiveStudent()
+            ->whereIn('id', collect($marksData)->pluck('enrollment_id')->unique())
+            ->pluck('id')
+            ->all();
+
+        DB::transaction(function () use ($examId, $subjectId, $marksData, $activeEnrollmentIds) {
             $exam = Exam::find($examId);
             $caCount = $exam?->ca_count ?? SchoolSetting::current()->ca_count ?? 3;
 
             foreach ($marksData as $entry) {
+                if (! in_array((int) $entry['enrollment_id'], $activeEnrollmentIds, true)) {
+                    continue;
+                }
+
                 $ca1 = isset($entry['ca1']) && $entry['ca1'] !== '' ? (float) $entry['ca1'] : null;
                 $ca2 = ($caCount >= 2 && isset($entry['ca2']) && $entry['ca2'] !== '') ? (float) $entry['ca2'] : null;
                 $ca3 = ($caCount >= 3 && isset($entry['ca3']) && $entry['ca3'] !== '') ? (float) $entry['ca3'] : null;

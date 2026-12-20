@@ -27,10 +27,12 @@ class SchoolClassController extends Controller
         }
 
         $currentSessionId = AcademicSession::current()?->id;
-        $enrollmentScope = fn ($query) => $query->when(
-            $currentSessionId !== null,
-            fn ($q) => $q->where('academic_session_id', $currentSessionId)
-        );
+        $enrollmentScope = fn ($query) => $query
+            ->withActiveStudent()
+            ->when(
+                $currentSessionId !== null,
+                fn ($q) => $q->where('academic_session_id', $currentSessionId)
+            );
 
         $classes = SchoolClass::query()
             ->with([

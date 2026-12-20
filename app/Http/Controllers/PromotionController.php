@@ -43,8 +43,9 @@ class PromotionController extends Controller
         $selectedClassId = (int) $request->input('class_id', $firstClass ? $firstClass->id : 0);
         $selectedSectionId = (int) $request->input('section_id', 0);
 
-        // Whole-session statistics via high-speed conditional SQL aggregation
+        // Whole-session statistics via high-speed conditional SQL aggregation (active student accounts only)
         $statsRaw = Enrollment::where('academic_session_id', $selectedSessionId)
+            ->withActiveStudent()
             ->selectRaw("
                 COUNT(*) as total_in_session,
                 SUM(status = 'active') as active_count,
@@ -62,10 +63,11 @@ class PromotionController extends Controller
             'graduated_count' => (int) ($statsRaw->graduated_count ?? 0),
         ];
 
-        // Fetch candidate enrollments scoped to selected class & section
+        // Fetch candidate enrollments scoped to selected class & section (active student accounts only)
         $enrollmentsQuery = Enrollment::query()
             ->where('academic_session_id', $selectedSessionId)
             ->where('class_id', $selectedClassId)
+            ->withActiveStudent()
             ->with([
                 'student:id,user_id,admission_number',
                 'student.user:id,name',
@@ -197,6 +199,7 @@ class PromotionController extends Controller
             foreach ($studentIds as $studentId) {
                 $sourceEnrollment = Enrollment::where('academic_session_id', $sourceSessionId)
                     ->where('student_id', $studentId)
+                    ->withActiveStudent()
                     ->first();
 
                 if (! $sourceEnrollment) {

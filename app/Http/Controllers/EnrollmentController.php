@@ -61,19 +61,22 @@ class EnrollmentController extends Controller
             ->orderBy('level_order')
             ->get(['id', 'name', 'stage']);
 
-        // Students not yet enrolled in the selected session
+        // Students not yet enrolled in the selected session (active accounts only)
         $unenrolledStudents = Student::query()
+            ->activeAccount()
             ->whereDoesntHave('enrollments', fn ($q) => $q->where('academic_session_id', $selectedSessionId))
             ->with(['user:id,name,gender'])
             ->orderBy('admission_number')
             ->get(['id', 'user_id', 'admission_number']);
 
+        $activeAccountEnrollments = $enrollments->filter(fn ($e) => $e->student->user->is_active);
+
         $stats = [
-            'total_enrolled' => $enrollments->count(),
-            'active_count' => $enrollments->where('status', EnrollmentStatus::ACTIVE)->count(),
-            'promoted_count' => $enrollments->where('status', EnrollmentStatus::PROMOTED)->count(),
-            'repeated_count' => $enrollments->where('status', EnrollmentStatus::REPEATED)->count(),
-            'graduated_count' => $enrollments->where('status', EnrollmentStatus::GRADUATED)->count(),
+            'total_enrolled' => $activeAccountEnrollments->count(),
+            'active_count' => $activeAccountEnrollments->where('status', EnrollmentStatus::ACTIVE)->count(),
+            'promoted_count' => $activeAccountEnrollments->where('status', EnrollmentStatus::PROMOTED)->count(),
+            'repeated_count' => $activeAccountEnrollments->where('status', EnrollmentStatus::REPEATED)->count(),
+            'graduated_count' => $activeAccountEnrollments->where('status', EnrollmentStatus::GRADUATED)->count(),
         ];
 
         if ($request->query('export') === 'csv') {

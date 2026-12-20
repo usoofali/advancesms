@@ -43,7 +43,7 @@ class FrontendController extends Controller
         }
 
         $stats = [
-            'students' => Student::count(),
+            'students' => Student::activeAccount()->count(),
             'teachers' => Teacher::count(),
             'classes' => SchoolClass::count(),
             'subjects' => Subject::count(),
